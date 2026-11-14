@@ -1,19 +1,21 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { resizeImage } from '@/lib/image-processing/resize'
-import { imageToMosaic, countColors } from '@/lib/image-processing/color-match'
-import { getColorById } from '@/lib/lego/colors'
+import { imageToMosaic } from '@/lib/image-processing/color-match'
+import { assertDimensions, buildPartsList } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
-import type { PartListItem } from '@/types'
 
-/** 直接从 URL（blob:、data:、http: 均可）加载图片 */
-function loadImageFromUrl(url: string): Promise<HTMLImageElement> {
+function loadImageFromUrl(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('图片加载失败，请重新上传'))
-    img.src = url
+    if (signal.aborted) { reject(new DOMException('处理已取消', 'AbortError')); return }
+    const image = new Image()
+    const cleanup = () => { image.onload = null; image.onerror = null; signal.removeEventListener('abort', abort) }
+    const abort = () => { cleanup(); reject(new DOMException('处理已取消', 'AbortError')) }
+    image.onload = () => { cleanup(); resolve(image) }
+    image.onerror = () => { cleanup(); reject(new Error('图片加载失败，请重新上传')) }
+    signal.addEventListener('abort', abort, { once: true })
+    image.src = url
   })
 }
 
@@ -24,102 +26,63 @@ interface GenerateOptions {
   colorMode: 'precise' | 'common'
 }
 
-interface GeneratorState {
-  isProcessing: boolean
-  progress: number // 0-100
-  error: string | null
-}
+interface GeneratorState { isProcessing: boolean; progress: number; error: string | null }
+const initialState: GeneratorState = { isProcessing: false, progress: 0, error: null }
 
 export function useMosaicGenerator() {
-  const [state, setState] = useState<GeneratorState>({
-    isProcessing: false,
-    progress: 0,
-    error: null,
-  })
+  const [state, setState] = useState<GeneratorState>(initialState)
+  const controller = useRef<AbortController | null>(null)
+  const version = useRef(0)
+  const mounted = useRef(true)
+  const projectId = useProjectStore(state => state.currentProject?.id)
+  const cancel = useCallback(() => { version.current++; controller.current?.abort() }, [])
 
-  const { setMosaicData, setPartsList } = useProjectStore()
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false; cancel() }
+  }, [projectId, cancel])
 
-  const generate = useCallback(
-    async (options: GenerateOptions) => {
-      const { imageUrl, width, height, colorMode } = options
-
-      setState({ isProcessing: true, progress: 0, error: null })
-
+  const generate = useCallback(async (options: GenerateOptions): Promise<void> => {
+    controller.current?.abort()
+    const active = new AbortController()
+    controller.current = active
+    const request = ++version.current
+    const targetId = useProjectStore.getState().currentProject?.id
+    const isCurrent = () => mounted.current && !active.signal.aborted && request === version.current && useProjectStore.getState().currentProject?.id === targetId
+    const progress = (value: number) => { if (isCurrent()) setState(state => ({ ...state, progress: value })) }
+    setState({ isProcessing: true, progress: 0, error: null })
+    try {
+      if (!targetId) throw new Error('请先创建项目')
+      assertDimensions(options.width, options.height)
+      progress(10)
+      const image = await loadImageFromUrl(options.imageUrl, active.signal)
+      if (!isCurrent()) return
+      progress(30)
+      const imageData = resizeImage(image, options.width, options.height)
+      let matrix: number[][]
       try {
-        // Step 1: 直接从 URL（blob: 或 data:）加载图片 (0-30%)
-        setState((s) => ({ ...s, progress: 10 }))
-        const img = await loadImageFromUrl(imageUrl)
-
-        // Step 2: 缩放到目标尺寸 (20-40%)
-        setState((s) => ({ ...s, progress: 30 }))
-        const imageData = resizeImage(img, width, height)
-
-        // Step 3: 颜色匹配 — 优先 Worker，回退同步 (40-80%)
-        setState((s) => ({ ...s, progress: 40 }))
-        const useCommonColors = colorMode === 'common'
-
-        let matrix: number[][]
-        try {
-          // 尝试 Web Worker 异步计算
-          const { generateMosaicAsync } = await import('@/lib/image-processing/worker-bridge')
-          matrix = await generateMosaicAsync({
-            imageData,
-            useCommonColors,
-            onProgress: (p) => setState((s) => ({ ...s, progress: 40 + Math.round(p * 0.4) })),
-          })
-        } catch {
-          // Worker 不可用时回退到同步模式
-          matrix = imageToMosaic(imageData, useCommonColors)
-        }
-
-        setState((s) => ({ ...s, progress: 80 }))
-        const colorCounts = countColors(matrix)
-        const partsList = buildPartsList(colorCounts)
-
-        // Step 5: 更新 store
-        setMosaicData(matrix)
-        setPartsList(partsList)
-
-        setState({ isProcessing: false, progress: 100, error: null })
-      } catch (err) {
-        const message = err instanceof Error ? err.message : '处理图片时发生错误'
-        setState({ isProcessing: false, progress: 0, error: message })
+        const { generateMosaicAsync } = await import('@/lib/image-processing/worker-bridge')
+        if (!isCurrent()) return
+        matrix = await generateMosaicAsync({ imageData, useCommonColors: options.colorMode === 'common', signal: active.signal, onProgress: value => progress(40 + Math.round(value * 0.4)) })
+      } catch (error) {
+        if (!isCurrent() || (error instanceof Error && error.name === 'AbortError')) return
+        matrix = imageToMosaic(imageData, options.colorMode === 'common', active.signal)
       }
-    },
-    [setMosaicData, setPartsList]
-  )
-
-  const reset = useCallback(() => {
-    setState({ isProcessing: false, progress: 0, error: null })
+      if (!isCurrent()) return
+      progress(90)
+      const committed = useProjectStore.getState().commitGeneration(targetId, { mosaicData: matrix, width: options.width, height: options.height, colorMode: options.colorMode, partsList: buildPartsList(matrix) })
+      if (committed && isCurrent()) setState({ isProcessing: false, progress: 100, error: null })
+    } catch (error) {
+      if (!isCurrent()) return
+      setState({ isProcessing: false, progress: 0, error: error instanceof Error ? error.message : '处理图片时发生错误' })
+    }
   }, [])
 
-  return {
-    ...state,
-    generate,
-    reset,
-  }
-}
+  const reset = useCallback(() => {
+    version.current++
+    controller.current?.abort()
+    setState(initialState)
+  }, [])
 
-/**
- * 根据颜色统计构建零件清单
- * 1×1 圆柱平板（part 3024）是 LEGO 马赛克标准零件
- */
-function buildPartsList(colorCounts: Map<number, number>): PartListItem[] {
-  const parts: PartListItem[] = []
-
-  for (const [colorId, quantity] of colorCounts) {
-    const color = getColorById(colorId)
-    if (!color) continue
-
-    parts.push({
-      partNum: '3024', // 1×1 平板
-      partName: 'Plate 1×1',
-      colorId: color.id,
-      colorName: color.name,
-      quantity,
-    })
-  }
-
-  // 按数量降序排列
-  return parts.sort((a, b) => b.quantity - a.quantity)
+  return { ...state, generate, reset }
 }

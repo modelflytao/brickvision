@@ -1,161 +1,106 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Boxes, Download, FileImage, FileText, FileDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { exportMosaicAsPng, exportPartsListAsCsv } from '@/lib/export/image'
+import { exportMosaicAsPng, exportPartsListAsCsv, getTopView } from '@/lib/export/image'
 import { downloadLDrawFile } from '@/lib/export/ldraw'
-import { exportToPdf } from '@/lib/export/pdf'
+import { getDesignLayers, getDesignParts } from '@/lib/export/design'
+import { DEFAULT_PDF_PARTS_PER_STEP, estimatePdfPages, MAX_PDF_PAGES } from '@/lib/export/pdf-plan'
 import type { PartListItem } from '@/types'
 
 interface ExportPanelProps {
   mosaicData: number[][] | null
+  layers?: number[][][] | null
   parts: PartListItem[]
   projectName?: string
   width?: number
   height?: number
 }
 
-export function ExportPanel({ mosaicData, parts, projectName = 'mosaic', width, height }: ExportPanelProps) {
-  const [studSize, setStudSize] = useState<string>('20')
+export function ExportPanel({ mosaicData, layers, projectName = 'mosaic' }: ExportPanelProps) {
+  const [studSize, setStudSize] = useState('20')
   const [showGrid, setShowGrid] = useState(false)
-
-  const handleExportPng = () => {
-    if (!mosaicData) return
-    exportMosaicAsPng(mosaicData, `${projectName}.png`, Number(studSize), showGrid)
+  const [partsPerStep, setPartsPerStep] = useState(DEFAULT_PDF_PARTS_PER_STEP)
+  const [error, setError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const design = useMemo(() => {
+    try {
+      const source = getDesignLayers(mosaicData ?? [], layers)
+      return { source, parts: getDesignParts(source), preview: getTopView(source), error: null }
+    } catch (cause) {
+      return { source: [], parts: [], preview: [], error: cause instanceof Error ? cause.message : '设计数据无效' }
+    }
+  }, [mosaicData, layers])
+  const pdfOptions = useMemo(() => ({ mosaicData: mosaicData ?? [], layers, projectName, partsPerStep }), [mosaicData, layers, projectName, partsPerStep])
+  const pages = useMemo(() => {
+    if (!design.parts.length) return 0
+    return estimatePdfPages(pdfOptions)
+  }, [pdfOptions, design.parts.length])
+  const disabled = design.parts.length === 0 || exporting
+  const is3D = Boolean(layers?.length)
+  const runExport = (action: () => void) => {
+    setError(null)
+    try { action() } catch (cause) { setError(cause instanceof Error ? cause.message : '导出失败') }
   }
-
-  const handleExportCsv = () => {
-    if (parts.length === 0) return
-    exportPartsListAsCsv(parts, `${projectName}-parts.csv`)
+  const handleExportPdf = async () => {
+    setError(null)
+    setExporting(true)
+    try {
+      const { exportToPdf } = await import('@/lib/export/pdf')
+      exportToPdf(pdfOptions)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'PDF 导出失败')
+    } finally {
+      setExporting(false)
+    }
   }
-
-  const handleExportLDraw = () => {
-    if (!mosaicData || mosaicData.length === 0) return
-    downloadLDrawFile(mosaicData, projectName)
-  }
-
-  const handleExportPdf = () => {
-    if (!mosaicData || mosaicData.length === 0) return
-    if (!width || !height) return
-    exportToPdf({
-      mosaicData,
-      partsList: parts,
-      projectName,
-      width,
-      height,
-    })
-  }
-
-  const disabled = !mosaicData
-
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Download className="h-5 w-5" />
-          导出
-        </CardTitle>
-      </CardHeader>
+      <CardHeader><CardTitle className="flex items-center gap-2"><Download className="h-5 w-5" />导出</CardTitle></CardHeader>
       <CardContent className="space-y-5">
-        {/* PNG 导出选项 */}
+        {(error || design.error) && <p role="alert" className="text-sm text-destructive">{error || design.error}</p>}
         <div className="space-y-3">
           <p className="text-sm font-medium">导出图片 (PNG)</p>
-
-          <div className="flex items-center gap-3">
-            <div className="flex-1 space-y-1">
-              <Label className="text-xs text-muted-foreground">每格像素</Label>
+          {is3D && <p className="text-xs text-muted-foreground">PNG 仅导出最上方可见积木的俯视图；完整层级请使用 LDraw 或 PDF。</p>}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="export-pixels">每格像素</Label>
               <Select value={studSize} onValueChange={setStudSize}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">10px（小图）</SelectItem>
-                  <SelectItem value="20">20px（标准）</SelectItem>
-                  <SelectItem value="40">40px（高清）</SelectItem>
-                </SelectContent>
+                <SelectTrigger id="export-pixels"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="10">10px（小图）</SelectItem><SelectItem value="20">20px（标准）</SelectItem><SelectItem value="40">40px（高清）</SelectItem></SelectContent>
               </Select>
             </div>
-
-            <div className="flex items-center gap-2 pt-5">
-              <input
-                type="checkbox"
-                id="showGrid"
-                checked={showGrid}
-                onChange={(e) => setShowGrid(e.target.checked)}
-                className="h-4 w-4"
-              />
-              <Label htmlFor="showGrid" className="cursor-pointer text-sm">
-                显示网格
-              </Label>
-            </div>
+            <div className="flex items-center gap-2 pb-2"><input id="export-grid" type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} /><Label htmlFor="export-grid">显示网格</Label></div>
           </div>
-
-          <Button
-            onClick={handleExportPng}
-            disabled={disabled}
-            className="w-full"
-            variant="outline"
-          >
-            <FileImage className="mr-2 h-4 w-4" />
-            下载 PNG
-          </Button>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => exportMosaicAsPng(design.preview, `${projectName}${is3D ? '-top-view' : ''}.png`, Number(studSize), showGrid))}><FileImage className="mr-2 h-4 w-4" />下载 PNG</Button>
         </div>
-
-        {/* CSV 导出 */}
         <div className="space-y-3">
           <p className="text-sm font-medium">导出零件清单 (CSV)</p>
-          <Button
-            onClick={handleExportCsv}
-            disabled={disabled || parts.length === 0}
-            className="w-full"
-            variant="outline"
-          >
-            <FileText className="mr-2 h-4 w-4" />
-            下载零件清单
-          </Button>
+          <p className="text-xs text-muted-foreground">按实际设计统计全部层的颜色与数量。</p>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => exportPartsListAsCsv(design.parts, `${projectName}-parts.csv`))}><FileText className="mr-2 h-4 w-4" />下载零件清单</Button>
         </div>
-
-        {/* LDraw 导出 */}
         <div className="space-y-3">
-          <p className="text-sm font-medium">导出 3D 文件 (LDraw)</p>
-          <p className="text-xs text-muted-foreground">
-            可用 BrickLink Studio、LDraw Studio 等软件打开
-          </p>
-          <Button
-            onClick={handleExportLDraw}
-            disabled={disabled}
-            className="w-full"
-            variant="outline"
-          >
-            <Boxes className="mr-2 h-4 w-4" />
-            下载 LDraw 文件 (.ldr)
-          </Button>
+          <p className="text-sm font-medium">导出完整模型 (LDraw)</p>
+          <p className="text-xs text-muted-foreground">可用 BrickLink Studio 等兼容软件打开。</p>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => downloadLDrawFile(mosaicData ?? [], projectName, layers))}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
         </div>
-
-        {/* PDF 导出 */}
         <div className="space-y-3">
           <p className="text-sm font-medium">导出搭建指南 (PDF)</p>
-          <p className="text-xs text-muted-foreground">
-            包含分步搭建说明和零件清单
-          </p>
-          <Button
-            onClick={handleExportPdf}
-            disabled={disabled}
-            className="w-full"
-            variant="outline"
-          >
-            <FileDown className="mr-2 h-4 w-4" />
-            下载 PDF 指南
-          </Button>
+          <Label htmlFor="pdf-step-size">每步零件数</Label>
+          <Select value={String(partsPerStep)} onValueChange={value => setPartsPerStep(Number(value))}>
+            <SelectTrigger id="pdf-step-size"><SelectValue /></SelectTrigger>
+            <SelectContent>{[64, 128, 256, 512, 1024].map(size => <SelectItem key={size} value={String(size)}>{size} 件</SelectItem>)}</SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">预计 {pages} 页，上限 {MAX_PDF_PAGES} 页。包含完整分层说明、行列坐标与零件清单。</p>
+          <p className="text-xs text-muted-foreground">PDF 使用兼容的英文正文；中文项目标题以 BrickVision Mosaic 显示，下载文件名保留原名。</p>
+          {pages > MAX_PDF_PAGES && <p role="alert" className="text-sm text-destructive">页数超过上限，请增加每步零件数。</p>}
+          <Button variant="outline" className="w-full" disabled={disabled || pages > MAX_PDF_PAGES} onClick={handleExportPdf}><FileDown className="mr-2 h-4 w-4" />{exporting ? '正在生成 PDF…' : '下载 PDF 指南'}</Button>
         </div>
-
-        {disabled && (
-          <p className="text-center text-xs text-muted-foreground">生成马赛克后可导出</p>
-        )}
+        {!design.parts.length && <p className="text-center text-xs text-muted-foreground">生成马赛克后可导出</p>}
       </CardContent>
     </Card>
   )

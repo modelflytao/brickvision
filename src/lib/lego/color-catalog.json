@@ -1,0 +1,508 @@
+{
+  "source": "https://library.ldraw.org/library/official/LDConfig.ldr",
+  "retrieved": "2026-11-14",
+  "sha256": "fb7c02d8f4fbb49ff6f4f5c85c70ca60b945e80365ca8bd12bea6b70d6d2f96b",
+  "scope": "Opaque solid conventional LEGO colors; excludes effects, inks, Modulex, reserved codes 16/24 and duplicate RGB entries. Does not imply part availability.",
+  "colors": [
+    {
+      "code": 0,
+      "name": "Black",
+      "hex": "#1B2A34"
+    },
+    {
+      "code": 1,
+      "name": "Blue",
+      "hex": "#1E5AA8"
+    },
+    {
+      "code": 2,
+      "name": "Green",
+      "hex": "#00852B"
+    },
+    {
+      "code": 3,
+      "name": "Dark Turquoise",
+      "hex": "#069D9F"
+    },
+    {
+      "code": 4,
+      "name": "Red",
+      "hex": "#B40000"
+    },
+    {
+      "code": 5,
+      "name": "Dark Pink",
+      "hex": "#D3359D"
+    },
+    {
+      "code": 6,
+      "name": "Brown",
+      "hex": "#543324"
+    },
+    {
+      "code": 7,
+      "name": "Light Gray",
+      "hex": "#8A928D"
+    },
+    {
+      "code": 8,
+      "name": "Dark Gray",
+      "hex": "#545955"
+    },
+    {
+      "code": 9,
+      "name": "Light Blue",
+      "hex": "#97CBD9"
+    },
+    {
+      "code": 10,
+      "name": "Bright Green",
+      "hex": "#58AB41"
+    },
+    {
+      "code": 11,
+      "name": "Light Turquoise",
+      "hex": "#00AAA4"
+    },
+    {
+      "code": 12,
+      "name": "Salmon",
+      "hex": "#F06D61"
+    },
+    {
+      "code": 13,
+      "name": "Pink",
+      "hex": "#F6A9BB"
+    },
+    {
+      "code": 14,
+      "name": "Yellow",
+      "hex": "#FAC80A"
+    },
+    {
+      "code": 15,
+      "name": "White",
+      "hex": "#F4F4F4"
+    },
+    {
+      "code": 17,
+      "name": "Light Green",
+      "hex": "#ADD9A8"
+    },
+    {
+      "code": 18,
+      "name": "Light Yellow",
+      "hex": "#FFD67F"
+    },
+    {
+      "code": 19,
+      "name": "Tan",
+      "hex": "#D7BA8C"
+    },
+    {
+      "code": 20,
+      "name": "Light Violet",
+      "hex": "#AFBED6"
+    },
+    {
+      "code": 22,
+      "name": "Purple",
+      "hex": "#671F81"
+    },
+    {
+      "code": 23,
+      "name": "Dark Blue Violet",
+      "hex": "#0E3E9A"
+    },
+    {
+      "code": 25,
+      "name": "Orange",
+      "hex": "#D67923"
+    },
+    {
+      "code": 26,
+      "name": "Magenta",
+      "hex": "#901F76"
+    },
+    {
+      "code": 27,
+      "name": "Lime",
+      "hex": "#A5CA18"
+    },
+    {
+      "code": 28,
+      "name": "Dark Tan",
+      "hex": "#897D62"
+    },
+    {
+      "code": 29,
+      "name": "Bright Pink",
+      "hex": "#FF9ECD"
+    },
+    {
+      "code": 30,
+      "name": "Medium Lavender",
+      "hex": "#A06EB9"
+    },
+    {
+      "code": 31,
+      "name": "Lavender",
+      "hex": "#CDA4DE"
+    },
+    {
+      "code": 68,
+      "name": "Very Light Orange",
+      "hex": "#FDC383"
+    },
+    {
+      "code": 69,
+      "name": "Bright Reddish Lilac",
+      "hex": "#8A12A8"
+    },
+    {
+      "code": 70,
+      "name": "Reddish Brown",
+      "hex": "#5F3109"
+    },
+    {
+      "code": 71,
+      "name": "Light Bluish Gray",
+      "hex": "#969696"
+    },
+    {
+      "code": 72,
+      "name": "Dark Bluish Gray",
+      "hex": "#646464"
+    },
+    {
+      "code": 73,
+      "name": "Medium Blue",
+      "hex": "#7396C8"
+    },
+    {
+      "code": 74,
+      "name": "Medium Green",
+      "hex": "#7FC475"
+    },
+    {
+      "code": 77,
+      "name": "Light Pink",
+      "hex": "#FECCCF"
+    },
+    {
+      "code": 78,
+      "name": "Light Nougat",
+      "hex": "#FFC995"
+    },
+    {
+      "code": 84,
+      "name": "Medium Nougat",
+      "hex": "#AA7D55"
+    },
+    {
+      "code": 85,
+      "name": "Medium Lilac",
+      "hex": "#441A91"
+    },
+    {
+      "code": 86,
+      "name": "Light Brown",
+      "hex": "#7B5D41"
+    },
+    {
+      "code": 89,
+      "name": "Blue Violet",
+      "hex": "#1C58A7"
+    },
+    {
+      "code": 92,
+      "name": "Nougat",
+      "hex": "#BB805A"
+    },
+    {
+      "code": 100,
+      "name": "Light Salmon",
+      "hex": "#F9B7A5"
+    },
+    {
+      "code": 110,
+      "name": "Violet",
+      "hex": "#26469A"
+    },
+    {
+      "code": 112,
+      "name": "Medium Violet",
+      "hex": "#4861AC"
+    },
+    {
+      "code": 115,
+      "name": "Medium Lime",
+      "hex": "#B7D425"
+    },
+    {
+      "code": 118,
+      "name": "Aqua",
+      "hex": "#9CD6CC"
+    },
+    {
+      "code": 120,
+      "name": "Light Lime",
+      "hex": "#DEEA92"
+    },
+    {
+      "code": 121,
+      "name": "Light Orange",
+      "hex": "#F89A39"
+    },
+    {
+      "code": 123,
+      "name": "Dark Salmon",
+      "hex": "#EE5434"
+    },
+    {
+      "code": 125,
+      "name": "Spud Orange",
+      "hex": "#F9A777"
+    },
+    {
+      "code": 128,
+      "name": "Dark Nougat",
+      "hex": "#AD6140"
+    },
+    {
+      "code": 151,
+      "name": "Very Light Bluish Gray",
+      "hex": "#C8C8C8"
+    },
+    {
+      "code": 180,
+      "name": "Dark Yellow",
+      "hex": "#DD982E"
+    },
+    {
+      "code": 191,
+      "name": "Bright Light Orange",
+      "hex": "#FCAC00"
+    },
+    {
+      "code": 212,
+      "name": "Bright Light Blue",
+      "hex": "#9DC3F7"
+    },
+    {
+      "code": 213,
+      "name": "Medium Blue Violet",
+      "hex": "#476FB6"
+    },
+    {
+      "code": 216,
+      "name": "Rust",
+      "hex": "#872B17"
+    },
+    {
+      "code": 218,
+      "name": "Reddish Lilac",
+      "hex": "#8E5597"
+    },
+    {
+      "code": 219,
+      "name": "Lilac",
+      "hex": "#564E9D"
+    },
+    {
+      "code": 220,
+      "name": "Light Lilac",
+      "hex": "#9195CA"
+    },
+    {
+      "code": 225,
+      "name": "Warm Yellowish Orange",
+      "hex": "#FAA964"
+    },
+    {
+      "code": 226,
+      "name": "Bright Light Yellow",
+      "hex": "#FFEC6C"
+    },
+    {
+      "code": 232,
+      "name": "Sky Blue",
+      "hex": "#77C9D8"
+    },
+    {
+      "code": 272,
+      "name": "Dark Blue",
+      "hex": "#19325A"
+    },
+    {
+      "code": 288,
+      "name": "Dark Green",
+      "hex": "#00451A"
+    },
+    {
+      "code": 295,
+      "name": "Flamingo Pink",
+      "hex": "#FF94C2"
+    },
+    {
+      "code": 308,
+      "name": "Dark Brown",
+      "hex": "#352100"
+    },
+    {
+      "code": 313,
+      "name": "Maersk Blue",
+      "hex": "#ABD9FF"
+    },
+    {
+      "code": 320,
+      "name": "Dark Red",
+      "hex": "#720012"
+    },
+    {
+      "code": 321,
+      "name": "Dark Azure",
+      "hex": "#469BC3"
+    },
+    {
+      "code": 322,
+      "name": "Medium Azure",
+      "hex": "#68C3E2"
+    },
+    {
+      "code": 323,
+      "name": "Light Aqua",
+      "hex": "#D3F2EA"
+    },
+    {
+      "code": 326,
+      "name": "Yellowish Green",
+      "hex": "#E2F99A"
+    },
+    {
+      "code": 330,
+      "name": "Olive Green",
+      "hex": "#77774E"
+    },
+    {
+      "code": 335,
+      "name": "Sand Red",
+      "hex": "#88605E"
+    },
+    {
+      "code": 351,
+      "name": "Medium Dark Pink",
+      "hex": "#F785B1"
+    },
+    {
+      "code": 353,
+      "name": "Coral",
+      "hex": "#FF6D77"
+    },
+    {
+      "code": 366,
+      "name": "Earth Orange",
+      "hex": "#D86D2C"
+    },
+    {
+      "code": 368,
+      "name": "Neon Yellow",
+      "hex": "#EDFF21"
+    },
+    {
+      "code": 370,
+      "name": "Medium Brown",
+      "hex": "#755945"
+    },
+    {
+      "code": 371,
+      "name": "Medium Tan",
+      "hex": "#CCA373"
+    },
+    {
+      "code": 373,
+      "name": "Sand Purple",
+      "hex": "#75657D"
+    },
+    {
+      "code": 378,
+      "name": "Sand Green",
+      "hex": "#708E7C"
+    },
+    {
+      "code": 379,
+      "name": "Sand Blue",
+      "hex": "#70819A"
+    },
+    {
+      "code": 402,
+      "name": "Reddish Orange",
+      "hex": "#CA4C0B"
+    },
+    {
+      "code": 422,
+      "name": "Sienna Brown",
+      "hex": "#915C3C"
+    },
+    {
+      "code": 423,
+      "name": "Umber Brown",
+      "hex": "#543F33"
+    },
+    {
+      "code": 424,
+      "name": "Ochre Yellow",
+      "hex": "#DD9E47"
+    },
+    {
+      "code": 430,
+      "name": "Warm Pink",
+      "hex": "#F79B9B"
+    },
+    {
+      "code": 431,
+      "name": "Bright Blue Violet",
+      "hex": "#665EA7"
+    },
+    {
+      "code": 450,
+      "name": "Fabuland Brown",
+      "hex": "#D27744"
+    },
+    {
+      "code": 462,
+      "name": "Medium Orange",
+      "hex": "#F58624"
+    },
+    {
+      "code": 484,
+      "name": "Dark Orange",
+      "hex": "#91501C"
+    },
+    {
+      "code": 503,
+      "name": "Very Light Gray",
+      "hex": "#BCB4A5"
+    },
+    {
+      "code": 508,
+      "name": "Fabuland Red",
+      "hex": "#C65127"
+    },
+    {
+      "code": 509,
+      "name": "Fabuland Orange",
+      "hex": "#CF8A47"
+    },
+    {
+      "code": 510,
+      "name": "Fabuland Lime",
+      "hex": "#ACE35A"
+    },
+    {
+      "code": 507,
+      "name": "Obsolete Light Orange Brown",
+      "hex": "#FA9C1C"
+    }
+  ]
+}

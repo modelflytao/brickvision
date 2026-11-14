@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local experiments, recovery baselines, and generated validation artifacts
+/drag-controls-repo/
+/lego-builder-repo/
+/output/
+/.playwright-mcp/
+/playwright-report/
+/test-results/
+/nul
+/*.log
+/brickvision-running.png

@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "drag-controls-repo/**",
+    "lego-builder-repo/**",
+    "output/**",
+    ".playwright-mcp/**",
+    "coverage/**",
   ]),
 ]);
 

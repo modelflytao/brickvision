@@ -1,4 +1,3 @@
-// src/components/StepGuide/StepCanvas.tsx
 'use client'
 
 import { useEffect, useRef } from 'react'
@@ -8,73 +7,46 @@ import type { BuildStep } from '@/types'
 interface StepCanvasProps {
   matrix: number[][]
   currentStep: BuildStep
-  width: number
-  height: number
+  completedSteps?: BuildStep[]
+  width?: number
+  height?: number
 }
 
-export function StepCanvas({ matrix, currentStep, width, height }: StepCanvasProps) {
+export function StepCanvas({ matrix, currentStep, completedSteps }: StepCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  const maxCanvasWidth = 500
-  const studSize = Math.floor(Math.min(maxCanvasWidth / width, 20))
-  const canvasW = width * studSize
-  const canvasH = height * studSize
-
+  const width = matrix[0]?.length ?? 0
+  const height = matrix.length
+  const padding = 22
+  const studSize = Math.max(1, Math.min(20, 480 / Math.max(1, width, height)))
+  const canvasW = width * studSize + padding * 2
+  const canvasH = height * studSize + padding * 2
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
+    const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
-
     ctx.clearRect(0, 0, canvasW, canvasH)
-
-    // 已完成的步骤：正常颜色，半透明
-    // 当前步骤之后的：灰色
-    const currentPositions = new Set<string>()
-    for (const part of currentStep.parts) {
-      for (const pos of part.positions) {
-        currentPositions.add(`${pos.x},${pos.y}`)
-      }
-    }
-
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const colorId = matrix[y][x]
-        const color = getColorById(colorId)
-        if (!color) continue
-
-        const key = `${x},${y}`
-        const isCurrent = currentPositions.has(key)
-
-        if (isCurrent) {
-          // 当前步骤：高亮显示
-          ctx.fillStyle = color.hex
-          ctx.fillRect(x * studSize, y * studSize, studSize, studSize)
-          // 高亮边框
-          ctx.strokeStyle = '#FF0000'
-          ctx.lineWidth = 2
-          ctx.strokeRect(x * studSize + 1, y * studSize + 1, studSize - 2, studSize - 2)
-        } else {
-          // 非当前步骤：半透明灰色
-          ctx.fillStyle = '#E0E0E0'
-          ctx.fillRect(x * studSize, y * studSize, studSize, studSize)
-        }
-
-        // 网格
-        ctx.strokeStyle = 'rgba(0,0,0,0.08)'
-        ctx.lineWidth = 0.5
-        ctx.strokeRect(x * studSize, y * studSize, studSize, studSize)
-      }
-    }
-  }, [matrix, currentStep, canvasW, canvasH, width, height, studSize])
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={canvasW}
-      height={canvasH}
-      className="border border-border rounded"
-      style={{ maxWidth: '100%', height: 'auto' }}
-    />
-  )
+    const current = new Map<string, number>()
+    const done = new Set<string>()
+    for (const previous of completedSteps ?? []) for (const part of previous.parts) for (const position of part.positions) done.add(`${position.x},${position.y}`)
+    for (const part of currentStep.parts) for (const position of part.positions) current.set(`${position.x},${position.y}`, part.colorId)
+    matrix.forEach((row, y) => row.forEach((colorId, x) => {
+      if (colorId < 0) return
+      const key = `${x},${y}`
+      const currentId = current.get(key)
+      const color = getColorById(currentId ?? colorId)
+      ctx.globalAlpha = currentId !== undefined ? 1 : done.has(key) ? 0.45 : 1
+      ctx.fillStyle = currentId !== undefined || done.has(key) ? color?.hex ?? '#ccc' : '#E5E7EB'
+      ctx.fillRect(padding + x * studSize, padding + y * studSize, studSize, studSize)
+      ctx.globalAlpha = 1
+      ctx.strokeStyle = currentId !== undefined ? '#DC2626' : '#CBD5E1'
+      ctx.lineWidth = currentId !== undefined ? Math.min(2, studSize / 3) : 0.5
+      ctx.strokeRect(padding + x * studSize, padding + y * studSize, studSize, studSize)
+    }))
+    ctx.fillStyle = '#475569'
+    ctx.font = '10px sans-serif'
+    ctx.textAlign = 'center'
+    for (let x = 0; x < width; x += 8) ctx.fillText(String(x + 1), padding + (x + 0.5) * studSize, padding - 6)
+    ctx.textAlign = 'right'
+    for (let y = 0; y < height; y += 8) ctx.fillText(String(y + 1), padding - 5, padding + (y + 0.8) * studSize)
+  }, [matrix, currentStep, completedSteps, canvasW, canvasH, width, height, studSize])
+  return <canvas ref={canvasRef} width={canvasW} height={canvasH} role="img" aria-label={`第 ${currentStep.stepNumber} 步搭建位置，${width} 列、${height} 行`} className="max-w-full rounded border border-border" style={{ height: 'auto' }} />
 }

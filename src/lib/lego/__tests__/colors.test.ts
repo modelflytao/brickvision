@@ -83,13 +83,13 @@ describe('colorDistance', () => {
 describe('findClosestColor', () => {
   it('pure white matches White (id=15)', () => {
     const match = findClosestColor(255, 255, 255, true)
-    expect(match.id).toBe(15)
+    expect(match.ldrawCode).toBe(15)
     expect(match.name).toBe('White')
   })
 
   it('pure black matches Black (id=0)', () => {
     const match = findClosestColor(0, 0, 0, true)
-    expect(match.id).toBe(0)
+    expect(match.ldrawCode).toBe(0)
     expect(match.name).toBe('Black')
   })
 
@@ -100,13 +100,13 @@ describe('findClosestColor', () => {
 
   it('pure red matches Red (id=4)', () => {
     const match = findClosestColor(201, 26, 9, true) // RGB for Red
-    expect(match.id).toBe(4)
+    expect(match.ldrawCode).toBe(4)
     expect(match.name).toBe('Red')
   })
 
   it('pure yellow matches Yellow (id=13)', () => {
     const match = findClosestColor(242, 205, 55, true) // RGB for Yellow
-    expect(match.id).toBe(13)
+    expect(match.ldrawCode).toBe(14)
     expect(match.name).toBe('Yellow')
   })
 })
