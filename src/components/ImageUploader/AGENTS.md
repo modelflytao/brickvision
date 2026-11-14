@@ -1,12 +1,12 @@
 # ImageUploader
 
-　　图片上传入口。关键职责：将 Blob URL 转为持久化 data: URL 再向上传递。
+　　图片上传入口。读取原文件为持久化 data URL，验证解码与像素数量后再向上传递。
 
 ## WHERE TO LOOK
 
 | Task | File | Notes |
 |------|------|-------|
-| 拖拽/点击上传 | `DropZone.tsx` | dragover/drop + input[type=file]，校验 image/* |
+| 拖拽/点击上传 | `DropZone.tsx` | dragover/drop + input[type=file]，校验 JPG/PNG/WebP 与文件大小 |
 | 解码与 DataURL | `ImagePreview.tsx` + `lib/image-file.ts` | FileReader 保留原文件格式，解码失败／超时可重选 |
 | 组件出口 | `index.tsx` | 状态机：idle → preview，onImageConfirm 向上 |
 
@@ -23,9 +23,9 @@ interface ImageUploaderProps {
 ## DURABLE DATA URL (critical)
 
 ```typescript
-// ImagePreview.tsx onConfirm 时执行：
+// 预览阶段读取，确认后提交：
 const { dataUrl } = await loadImageFile(file, signal)
-onConfirm(file, dataUrl)  // ← 传 dataUrl，不传 blobUrl
+onConfirm(dataUrl)  // 只传持久化 data URL
 ```
 
 　　**原因**：`URL.revokeObjectURL()` 在组件卸载时使 blob URL 失效，存入 Zustand/Dexie 后无法复用。data URL 是自包含的，无此问题。
