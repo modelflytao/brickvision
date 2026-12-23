@@ -1,15 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ControlledWorker } from '@/test/controlled-worker'
 import { generateMosaicAsync } from '../worker-bridge'
 
-class ControlledWorker {
-  static last: ControlledWorker
-  onmessage: ((event: MessageEvent) => void) | null = null
-  onerror: ((event: ErrorEvent) => void) | null = null
-  onmessageerror: (() => void) | null = null
-  terminate = vi.fn()
-  postMessage = vi.fn()
-  constructor() { ControlledWorker.last = this }
-}
+vi.mock('@/lib/compute/kernel', () => ({ loadKernel: () => Promise.resolve(new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0))) }))
 
 const image = () => ({ width: 1, height: 1, colorSpace: 'srgb' as const, data: new Uint8ClampedArray([255, 255, 255, 255]) })
 
@@ -27,8 +20,8 @@ describe('worker lifecycle', () => {
     expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
     expect(imageData.data.byteLength).toBe(4)
     const [message, transfer] = ControlledWorker.last.postMessage.mock.calls[0]
-    expect(message.payload.imageData.data).toBeInstanceOf(Uint8ClampedArray)
-    expect(transfer).toHaveLength(1)
+    expect(message).toMatchObject({ type: 'job', job: { kind: 'match', width: 1, height: 1, rgba: Uint8Array.of(255, 255, 255, 255) } })
+    expect(transfer).toEqual([message.job.rgba.buffer])
   })
 
   it('rejects and terminates a hung worker at the deadline', async () => {
@@ -44,8 +37,18 @@ describe('worker lifecycle', () => {
   it('validates worker results before resolving', async () => {
     vi.stubGlobal('Worker', ControlledWorker)
     const task = generateMosaicAsync({ imageData: image(), useCommonColors: true })
-    ControlledWorker.last.onmessage?.(new MessageEvent('message', { data: { type: 'complete', matrix: [[999999]] } }))
+    ControlledWorker.last.complete({ width: 1, depth: 1, layers: 1, cells: Int32Array.of(999999) })
     await expect(task).rejects.toThrow(/颜色/)
+  })
+
+  it('rejects empty cells and sizes other than the requested one', async () => {
+    vi.stubGlobal('Worker', ControlledWorker)
+    const empty = generateMosaicAsync({ imageData: image(), useCommonColors: true })
+    ControlledWorker.last.complete({ width: 1, depth: 1, layers: 1, cells: Int32Array.of(-1) })
+    await expect(empty).rejects.toThrow(/颜色/)
+    const wide = generateMosaicAsync({ imageData: image(), useCommonColors: true })
+    ControlledWorker.last.complete({ width: 2, depth: 1, layers: 1, cells: Int32Array.of(1, 1) })
+    await expect(wide).rejects.toThrow(/尺寸/)
   })
 
   it('cleans up the worker if posting input fails', async () => {

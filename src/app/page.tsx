@@ -13,6 +13,7 @@ import { StepGuide } from '@/components/StepGuide'
 import { VoxelImporter } from '@/components/VoxelImporter'
 import { useProjectStore } from '@/stores/projectStore'
 import { useProjectPersistence } from '@/hooks/useProjectPersistence'
+import { preloadKernel } from '@/lib/compute/kernel'
 import { createImageProject } from '@/lib/project'
 import { calculateTargetSize } from '@/lib/image-processing/resize'
 import type { MosaicProject } from '@/types'
@@ -39,6 +40,17 @@ export default function Home() {
     })
     return () => { active = false }
   }, [restore, listAll])
+
+  useEffect(() => {
+    if (!ready) return
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback !== 'function') {
+      const timer = setTimeout(preloadKernel, 200)
+      return () => clearTimeout(timer)
+    }
+    const handle = window.requestIdleCallback(preloadKernel)
+    return () => window.cancelIdleCallback(handle)
+  }, [ready])
 
   useEffect(() => {
     if (!project?.originalImage) return

@@ -1,20 +1,12 @@
 import { findClosestColor, getColorById } from './colors'
 import { LEGO_UNITS } from './geometry'
+import { integerWithin, validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
 
 // Layers use [layerY][rowZ][columnX]; -1 denotes an empty cell.
-export const VOXEL_LIMITS = { width: 128, depth: 128, layers: 64, cells: 262144, faces: 20000, vertices: 60000, objBytes: 8 * 1024 * 1024 } as const
+const MAX_FACES = 20000, MAX_VERTICES = 60000
 export interface VoxelProgressOptions {
   onProgress?: (progress: number) => void
   targetHeight?: number
-}
-function integerWithin(value: number, max: number, label: string): void {
-  if (!Number.isSafeInteger(value) || value < 1 || value > max) throw new Error(`${label}必须是 1–${max} 的整数`)
-}
-function validateSize(width: number, depth: number, layers: number): void {
-  integerWithin(width, VOXEL_LIMITS.width, '宽度')
-  integerWithin(depth, VOXEL_LIMITS.depth, '深度')
-  integerWithin(layers, VOXEL_LIMITS.layers, '层数')
-  if (width * depth * layers > VOXEL_LIMITS.cells) throw new Error(`体素网格不能超过 ${VOXEL_LIMITS.cells} 格`)
 }
 function emptyLayers(width: number, depth: number, count: number): number[][][] {
   return Array.from({ length: count }, () => Array.from({ length: depth }, () => Array<number>(width).fill(-1)))
@@ -144,7 +136,7 @@ export function parseObjModel(content: string): { vertices: Vertex[]; faces: Tri
         for (let axis = 0; axis < 3; axis++) point[axis] /= w
       }
       vertices.push(point)
-      if (vertices.length > VOXEL_LIMITS.vertices) throw new Error('OBJ 顶点数量超过限制')
+      if (vertices.length > MAX_VERTICES) throw new Error('OBJ 顶点数量超过限制')
     } else if (tokens[0] === 'f') {
       if (tokens.length < 4 || tokens.length > 257) throw new Error('OBJ 每个面须包含 3–256 个顶点')
       const face = tokens.slice(1).map(token => {
@@ -157,7 +149,7 @@ export function parseObjModel(content: string): { vertices: Vertex[]; faces: Tri
         return index
       })
       polygons.push(face)
-      if (polygons.length > VOXEL_LIMITS.faces) throw new Error('OBJ 面数量超过限制')
+      if (polygons.length > MAX_FACES) throw new Error('OBJ 面数量超过限制')
     }
   }
   if (vertices.length === 0 || polygons.length === 0) throw new Error('OBJ 必须包含顶点和面')
@@ -165,7 +157,7 @@ export function parseObjModel(content: string): { vertices: Vertex[]; faces: Tri
   for (const face of polygons) {
     if (face.some(index => index >= vertices.length)) throw new Error('OBJ 顶点索引越界')
     faces.push(...triangulateFace(face, vertices))
-    if (faces.length > VOXEL_LIMITS.faces) throw new Error('OBJ 三角面数量不能超过 20000')
+    if (faces.length > MAX_FACES) throw new Error('OBJ 三角面数量不能超过 20000')
   }
   return { vertices, faces }
 }

@@ -1,4 +1,8 @@
+import { runKernelJob } from '@/lib/compute/compute-client'
+import { validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
+import { gridToLayers } from '@/lib/compute/voxel-grid'
 import { validateLayers } from '@/lib/project'
+import { getColorById } from './colors'
 
 interface VoxelJobOptions {
   width: number
@@ -30,12 +34,35 @@ function readLayers(value: unknown): number[][][] {
   })
 }
 
-export function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = {}): Promise<number[][][]> {
+type ObjJob = Extract<VoxelJob, { type: 'obj' }>
+type DepthJob = Extract<VoxelJob, { type: 'depth' }>
+
+const CANCEL_MESSAGE = '生成已取消'
+const TIMEOUT_MESSAGE = '3D 计算超时，请降低尺寸或简化模型'
+
+async function generateFromObj({ content, width, height, maxLayers, colorId = 1 }: ObjJob, options: VoxelWorkerOptions): Promise<number[][][]> {
+  validateSize(width, height, maxLayers)
+  if (!getColorById(colorId)) throw new Error('无效 LEGO 颜色')
+  if (content.length === 0 || content.length > VOXEL_LIMITS.objBytes) throw new Error('OBJ 文件为空或超过 8 MB')
+  const { grid } = await runKernelJob(
+    { kind: 'obj', content, width, depth: height, maxLayers, colorId }, [],
+    { ...options, cancelMessage: CANCEL_MESSAGE, timeoutMessage: TIMEOUT_MESSAGE },
+  )
+  const layers = gridToLayers(grid)
+  validateLayers(layers)
+  return layers
+}
+
+export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = {}): Promise<number[][][]> {
+  if (options.signal?.aborted) throw new DOMException(CANCEL_MESSAGE, 'AbortError')
+  const { timeoutMs = 30_000 } = options
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 120_000) throw new Error('无效计算超时')
+  if (typeof Worker === 'undefined') throw new Error('浏览器不支持 Web Worker，无法生成 3D 模型')
+  return job.type === 'obj' ? generateFromObj(job, options) : generateFromDepth(job, options, timeoutMs)
+}
+
+function generateFromDepth(job: DepthJob, options: VoxelWorkerOptions, timeoutMs: number): Promise<number[][][]> {
   return new Promise((resolve, reject) => {
-    if (options.signal?.aborted) { reject(new DOMException('生成已取消', 'AbortError')); return }
-    const timeoutMs = options.timeoutMs ?? 30_000
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 120_000) { reject(new Error('无效计算超时')); return }
-    if (typeof Worker === 'undefined') { reject(new Error('浏览器不支持 Web Worker，无法生成 3D 模型')); return }
     const worker = new Worker(new URL('./voxel.worker.ts', import.meta.url), { type: 'module' })
     let settled = false
     const cleanup = () => {
@@ -52,8 +79,8 @@ export function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = 
       cleanup()
       reject(error)
     }
-    const onAbort = () => fail(new DOMException('生成已取消', 'AbortError'))
-    const timer = setTimeout(() => fail(new Error('3D 计算超时，请降低尺寸或简化模型')), timeoutMs)
+    const onAbort = () => fail(new DOMException(CANCEL_MESSAGE, 'AbortError'))
+    const timer = setTimeout(() => fail(new Error(TIMEOUT_MESSAGE)), timeoutMs)
     options.signal?.addEventListener('abort', onAbort, { once: true })
     worker.onmessage = (event: MessageEvent<unknown>) => {
       if (settled) return
@@ -75,10 +102,8 @@ export function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = 
     worker.onerror = event => fail(new Error(event.message || '3D Worker 执行失败'))
     worker.onmessageerror = () => fail(new Error('无法读取 3D Worker 数据'))
     try {
-      if (job.type === 'depth') {
-        const rgbData = job.rgbData.slice(), depthData = job.depthData.slice()
-        worker.postMessage({ ...job, rgbData, depthData }, [rgbData.buffer, depthData.buffer])
-      } else worker.postMessage(job)
+      const rgbData = job.rgbData.slice(), depthData = job.depthData.slice()
+      worker.postMessage({ ...job, rgbData, depthData }, [rgbData.buffer, depthData.buffer])
     } catch (error) { fail(error instanceof Error ? error : new Error('无法启动 3D 计算')) }
   })
 }

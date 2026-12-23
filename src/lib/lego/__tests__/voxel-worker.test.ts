@@ -16,7 +16,7 @@ describe('real voxel worker message handler', () => {
   })
   it('returns validation errors instead of reporting successful empty models', () => {
     const postMessage = vi.spyOn(self, 'postMessage').mockImplementation(() => {})
-    self.onmessage?.(new MessageEvent('message', { data: { type: 'obj', content: '', width: 1, height: 1, maxLayers: 2, colorMode: 'common' } }))
-    expect(postMessage).toHaveBeenCalledWith({ type: 'error', error: expect.stringMatching(/OBJ/) })
+    self.onmessage?.(new MessageEvent('message', { data: { type: 'depth', rgbData: new Uint8ClampedArray(4), depthData: new Uint8ClampedArray(4), imageWidth: 1, imageHeight: 1, width: 1, height: 1, maxLayers: 2, colorMode: 'common' } }))
+    expect(postMessage).toHaveBeenCalledWith({ type: 'error', error: expect.stringMatching(/有效深度/) })
   })
 })

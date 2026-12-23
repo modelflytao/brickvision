@@ -15,10 +15,10 @@ try {
   const { initSync, match_pixels } = await server.ssrLoadModule('/src/wasm/brickvision.js')
   const { matchPixels } = await server.ssrLoadModule('/src/lib/image-processing/match-core.ts')
   const { getAllColors, getCommonColors } = await server.ssrLoadModule('/src/lib/lego/colors.ts')
-  const { packPalette } = await server.ssrLoadModule('/bench/golden-kernel.mjs')
+  const { packPalette } = await server.ssrLoadModule('/src/lib/compute/palette.ts')
   initSync({ module: await readFile(path.join(repo, 'src/wasm/brickvision_bg.wasm')) })
   const colors = values.palette === 'common' ? getCommonColors() : getAllColors()
-  const { ids, rgb } = packPalette(colors)
+  const { ids, rgb } = packPalette(values.palette)
 
   let differences = 0
   const data = new Uint8ClampedArray(TILE * 4)
