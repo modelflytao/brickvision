@@ -148,7 +148,12 @@ function* cases(adapter) {
   }
 }
 
-/** Run every case; a rejected input is recorded by its message. */
+/**
+ * Run every case; a rejected input is recorded by its message.
+ * @param {object} adapter
+ * @param {(name: string) => boolean} [filter]
+ * @returns {Promise<Record<string, object>>}
+ */
 export async function runGoldenCases(adapter, filter = () => true) {
   const results = {}
   for (const [name, run] of cases(adapter)) {

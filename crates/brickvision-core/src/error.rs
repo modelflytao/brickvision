@@ -1,0 +1,35 @@
+/// Failure codes shared with `src/lib/compute/kernel-errors.ts`, which owns the wording.
+/// Codes are part of that contract: append new ones, never renumber.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u32)]
+pub enum KernelError {
+    PixelBufferSize = 1,
+    EmptyPalette = 2,
+    NoValidDepth = 3,
+    NoSampledDepth = 4,
+    ImagePairMismatch = 5,
+    ObjNoGeometry = 6,
+    ObjVertexFormat = 7,
+    ObjVertexNotFinite = 8,
+    ObjWeight = 9,
+    ObjTooManyVertices = 10,
+    ObjFaceCorners = 11,
+    ObjIndexInvalid = 12,
+    ObjIndexOutOfRange = 13,
+    ObjTooManyFaces = 14,
+    ObjTooManyTriangles = 15,
+    ObjRepeatedCorner = 16,
+    ObjZeroExtentFace = 17,
+    ObjDegenerateFace = 18,
+    ObjNonPlanar = 19,
+    ObjSelfIntersecting = 20,
+    ObjUntriangulable = 21,
+    ObjDegenerateTriangle = 22,
+    ObjInvalidExtent = 23,
+    ObjDegenerateEdge = 24,
+    ObjNotManifold = 25,
+    ObjZeroVolume = 26,
+    ObjFlat = 27,
+    ObjUnpairedHits = 28,
+    ObjNothingSampled = 29,
+}

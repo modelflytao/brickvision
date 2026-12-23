@@ -41,6 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # Local experiments, recovery baselines, and generated validation artifacts
+/target/
 /drag-controls-repo/
 /lego-builder-repo/
 /output/

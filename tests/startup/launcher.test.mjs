@@ -91,6 +91,21 @@ test('production builds missing and stale output before starting', { timeout: 45
   assert.equal(await readFile(path.join(f.root, 'build-count'), 'utf8'), 'xxx')
 })
 
+test('rebuilds production output when the wasm kernel changes', { timeout: 30_000 }, async t => {
+  const f = await fixture(t)
+  await mkdir(path.join(f.root, 'src/wasm'))
+  const kernel = path.join(f.root, 'src/wasm/brickvision_bg.wasm')
+  await writeFile(kernel, Buffer.from([0, 97, 115, 109, 1]))
+  const first = await f.launch(['-Production', '-Port', String(await freePort()), '-TimeoutSeconds', '10'])
+  assert.equal(first.code, 0, first.output)
+  const { pid } = JSON.parse(await readFile(path.join(f.root, 'launched.json'), 'utf8'))
+  await run(['-Command', `Stop-Process -Id ${pid}`], repo)
+  await writeFile(kernel, Buffer.from([0, 97, 115, 109, 2]))
+  const second = await f.launch(['-Production', '-Port', String(await freePort()), '-TimeoutSeconds', '10'])
+  assert.equal(second.code, 0, second.output)
+  assert.equal(await readFile(path.join(f.root, 'build-count'), 'utf8'), 'xx')
+})
+
 test('a failed production build does not start a server', { timeout: 20_000 }, async t => {
   const f = await fixture(t), port = await freePort()
   await writeFile(path.join(f.root, 'build.cjs'), 'process.exit(2)')

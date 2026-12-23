@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "output/**",
     ".playwright-mcp/**",
     "coverage/**",
+    "target/**",
+    "src/wasm/**",
   ]),
 ]);
 

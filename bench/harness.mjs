@@ -39,7 +39,7 @@ export async function startServer({ root, cases, listen = false }) {
     worker: { format: 'es' },
     optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'zustand', 'zustand/middleware'] },
     server: {
-      hmr: false, watch: null, fs: { allow: [repo] }, host: '127.0.0.1', port: 0, middlewareMode: !listen,
+      hmr: false, ws: false, watch: null, fs: { allow: [repo] }, host: '127.0.0.1', port: 0, middlewareMode: !listen,
       // Cross-origin isolation raises performance.now() resolution to 5 microseconds.
       headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
     },

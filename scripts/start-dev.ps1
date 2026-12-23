@@ -34,7 +34,7 @@ function Get-BuildFingerprint {
   foreach ($directory in @('src', 'public')) {
     $directoryPath = Join-Path $projectRoot $directory
     if (Test-Path -LiteralPath $directoryPath) {
-      $buildFiles += Get-ChildItem -LiteralPath $directoryPath -File -Recurse | Where-Object { $directory -eq 'public' -or $_.Extension -in @('.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts', '.css', '.json') }
+      $buildFiles += Get-ChildItem -LiteralPath $directoryPath -File -Recurse | Where-Object { $directory -eq 'public' -or $_.Extension -in @('.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts', '.css', '.json', '.wasm') }
     }
   }
   foreach ($filename in @('package.json', 'package-lock.json', 'next.config.ts', 'next.config.js', 'next.config.mjs', 'postcss.config.mjs', 'tsconfig.json')) {

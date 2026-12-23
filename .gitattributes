@@ -4,4 +4,5 @@
 *.png -text
 *.jpg -text
 *.ico -text
+*.wasm -text
 docs/sources/LDConfig.ldr -text -whitespace
