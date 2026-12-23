@@ -201,6 +201,25 @@ test('cancellation and leaving the editor terminate real workers before the next
   expect(saved.partsList.reduce((sum, part) => sum + part.quantity, 0)).toBe(256)
 })
 
+test('leaving the 3D preview while it is starting causes no errors', async ({ page }) => {
+  await openHome(page)
+  await uploadImage(page, 'switch.png')
+  await generateMosaic(page, 16, 16)
+  await page.getByRole('tablist').evaluate(async list => {
+    const open = (name: string) => [...list.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === name)?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+    // The renderer starts asynchronously, so leave after a different delay each time.
+    for (let delay = 0; delay < 200; delay += 10) {
+      open('3D 预览')
+      await new Promise(resolve => setTimeout(resolve, delay))
+      open('零件清单')
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+  })
+  await page.getByRole('tab', { name: '3D 预览', exact: true }).click()
+  await checkViewer(page)
+  await expect(page.getByText('3D 预览暂不可用。请检查浏览器图形加速后重试。')).toHaveCount(0)
+})
+
 test('WebGL context loss presents a retry and leaves the design usable', async ({ page }) => {
   await openHome(page)
   await uploadImage(page, 'context.png')

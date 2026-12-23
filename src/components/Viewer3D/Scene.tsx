@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import * as THREE from 'three'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, events as createPointerEvents, useThree, type CanvasProps } from '@react-three/fiber'
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { calculateCameraFit, zoomAroundTarget, type ModelBounds } from './viewer-geometry'
@@ -15,6 +15,12 @@ interface SceneProps {
   onContextLost?: (message: string) => void
 }
 const DEFAULT_BOUNDS: ModelBounds = { width: 32, depth: 32, height: 0.625 }
+
+/** The canvas starts asynchronously and has no element to listen to if the viewer closed meanwhile. */
+const createSafeEvents: NonNullable<CanvasProps['events']> = store => {
+  const manager = createPointerEvents(store)
+  return { ...manager, connect: (target: HTMLElement | null) => { if (target) manager.connect?.(target) } }
+}
 
 function CameraController({ controlsRef, bounds }: { controlsRef: React.RefObject<OrbitControlsImpl | null>; bounds: ModelBounds }) {
   const defaultCamera = useThree(state => state.camera)
@@ -79,6 +85,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(function Scene(
       frameloop="demand"
       dpr={[1, 1.5]}
       shadows
+      events={createSafeEvents}
       fallback={<div role="alert">设备不支持 WebGL，请使用支持 WebGL 的浏览器查看 3D。</div>}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}
       style={{ background: '#1a1a1a' }}
