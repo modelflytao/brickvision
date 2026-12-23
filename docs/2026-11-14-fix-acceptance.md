@@ -53,7 +53,7 @@
 
 　　修改前基线位于 `output/recovery/20261114-133530/`，ZIP 与 72 文件 SHA256 清单已回读验证。构建产物、下载文件、截图和恢复资料不进入正式源码。应用源码、配置、颜色源快照、测试及当前指引纳入 Git 基线；原有研究资料保持原位。
 
-　　应用基线提交为 `8c24063`。从 Git 导出 125 文件快照至 `output/validation/source-baseline/`，验证 ZIP、路径边界和逐文件 SHA256 后，在独立源码目录完成无原构建缓存的生产构建及严格类型检查。该验证复用主工程已安装依赖，不冒充独立网络安装；配置中已排除 `output/` 等生成目录，避免验证副本混入主工程类型检查。源码清单见 `output/validation/source-baseline-manifest.json`。
+　　应用基线提交为 `06f95ce`。从 Git 导出 125 文件快照至 `output/validation/source-baseline/`，验证 ZIP、路径边界和逐文件 SHA256 后，在独立源码目录完成无原构建缓存的生产构建及严格类型检查。该验证复用主工程已安装依赖，不冒充独立网络安装；配置中已排除 `output/` 等生成目录，避免验证副本混入主工程类型检查。源码清单见 `output/validation/source-baseline-manifest.json`。
 
 ```powershell
 npm ci
