@@ -6,9 +6,10 @@
 
 | Task | File | Notes |
 |------|------|-------|
-| 场景入口 | `index.tsx` | 接收 mosaicData/width/height，挂 Suspense |
+| 场景入口 | `index.tsx` | 接收 `grid: VoxelGrid`，挂 Suspense |
 | R3F Canvas + 灯光 | `Scene.tsx` | forwardRef 暴露相机句柄 |
-| 砖块渲染 | `MosaicMesh.tsx` | 按 colorId 分组 → ColorInstancedMesh |
+| 砖块渲染 | `MosaicMesh.tsx` | 每种颜色一个 InstancedMesh |
+| 实例数据 | `brick-instances.ts` | 按颜色分组、写入矩阵，不依赖 React |
 | 几何体定义 | `src/lib/lego/geometry.ts` | 索引展开后合并，模块级共用几何体 |
 | 相机范围 | `viewer-geometry.ts` | 按包围框和屏幕宽高比适配视角 |
 | 相机控制按钮 | `ViewerControls.tsx` | 重置、缩放和网格切换 |
@@ -31,24 +32,17 @@ Viewer3D (index.tsx)
 ```typescript
 // Scene.tsx
 interface SceneHandle { resetCamera(): void; zoomIn(): void; zoomOut(): void }
-
-// MosaicMesh.tsx - ColorInstancedMesh props
-interface ColorInstancedMeshProps { color: string; positions: THREE.Vector3[] }
 ```
 
 ## INSTANCED MESH PATTERN
 
 ```typescript
-// MosaicMesh.tsx - 核心渲染逻辑
-const colorGroups = useMemo(() => {
-  // mosaicData → Map<colorId, Vector3[]>
-  // 每种颜色一组 positions
-}, [mosaicData])
+// brick-instances.ts
+groupBricks(grid)          // VoxelGrid → 每种颜色的积木坐标
+writeBrickMatrices(...)    // 直接写入 instanceMatrix 的 Float32Array
 
-// 每组 → <ColorInstancedMesh>
-//   geometry = getSharedPlateGeometry()  // 模块级几何体缓存
-//   useEffect: setMatrixAt(i, dummy.matrix) × count
-//   instanceMatrix.needsUpdate = true
+// MosaicMesh.tsx：每组一个 InstancedMesh，共用 getSharedPlateGeometry()
+// effect 中写入矩阵，设置 instanceMatrix.needsUpdate，再计算包围球
 ```
 
 ## GEOMETRY
@@ -63,7 +57,7 @@ const colorGroups = useMemo(() => {
 
 - **禁止用 `<Environment>` from drei**：需要 HDR 文件，本地加载失败导致白屏
 - **禁止为每个砖块创建独立 Mesh**：Draw Call 爆炸，必须 InstancedMesh 分组
-- **禁止在 `useEffect` 外调用 `setMatrixAt`**：几何体更新必须在 effect 里触发
+- **禁止在 effect 外写入实例矩阵**：更新必须在 effect 里触发
 
 ## NOTES
 

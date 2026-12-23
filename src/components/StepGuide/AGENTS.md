@@ -14,42 +14,36 @@
 ```typescript
 // index.tsx (StepGuide)
 interface StepGuideProps {
-  mosaicData: number[][]
-  width: number
-  height: number
+  grid: VoxelGrid
+  is3D: boolean
   partsPerStep?: number  // 页面默认64，PDF默认256
 }
 
 // StepCanvas.tsx
 interface StepCanvasProps {
-  matrix: number[][]
-  currentStep: BuildStep
-  width: number
-  height: number
+  grid: VoxelGrid
+  range: StepRange       // 当前步骤的层和单元格范围
+  stepNumber: number
 }
 ```
 
 ## RENDERING LOGIC (StepCanvas)
 
 ```
-currentPositions = Set<string>  // 当前步骤所有砖块坐标
-for each cell (x, y):
-  if (x, y) in currentPositions:
-    fillStyle = color.hex
-    fillRect + 红色高亮边框
-  else:
-    fillStyle = '#E0E0E0'  // 灰色背景
-    fillRect
-  网格线
+for each cell of range.layerIndex:
+  空格        → 不绘制
+  index < range.start  → 已完成：原色，透明度 0.45
+  index < range.end    → 当前：原色 + 红色边框
+  其余        → 待搭建：灰色
 ```
 
 ## STATE MANAGEMENT (index.tsx)
 
 ```
 currentIndex: number (0-based)
-steps = generateBuildSteps(mosaicData, partsPerStep)
-step = steps[Math.max(0, Math.min(currentIndex, steps.length - 1))]
-progressPct = ((currentIndex + 1) / steps.length) * 100
+steps = buildStepIndex(grid, is3D, partsPerStep)   // 只有范围
+index = currentIndex 限制在有效范围内
+step = readStep(steps, index)                      // 只列出当前步骤的零件
 ```
 
 ## NAVIGATION
@@ -60,9 +54,9 @@ progressPct = ((currentIndex + 1) / steps.length) * 100
 
 ## NOTES
 
-- 依赖 `generateBuildSteps` from `@/lib/lego/step-builder`
+- 依赖 `buildStepIndex` / `readStep` from `@/lib/lego/step-builder`
 - 颜色显示依赖 `getColorById` from `@/lib/lego/colors`
 - Progress 组件显示整体进度
 - 每步按颜色分组显示所需零件
-- 三维步骤使用当前层矩阵；空体素跳过，按每步数量继续切分，不把整层强制合成一步。
+- 三维步骤只显示当前层；空体素跳过，按每步数量继续切分，不把整层强制合成一步。
 - Canvas 区分已完成／当前／待搭建，当前颜色来自步骤，行列从 1 开始，并可展开精确位置。

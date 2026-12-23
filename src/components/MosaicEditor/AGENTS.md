@@ -22,9 +22,7 @@ interface MosaicEditorProps {
 
 // MosaicPreview.tsx
 interface MosaicPreviewProps {
-  mosaicData: number[][] | null
-  width: number
-  height: number
+  grid: VoxelGrid | null
   showGrid?: boolean
 }
 ```
@@ -32,7 +30,7 @@ interface MosaicPreviewProps {
 ## CANVAS RENDERING (MosaicPreview)
 
 ```
-useEffect([mosaicData]) →
+useEffect([grid]) →
   canvas.width/height = container 自适应
   studSize = Math.floor(containerW / width)
   for each cell:
@@ -56,6 +54,6 @@ MosaicConfig 变更（width/height/colorMode）
 ## NOTES
 
 - `MosaicConfig` 中宽高联动：两轴均限制为 1–128 的整数，极端比例最小一格。
-- 待生成参数不覆盖已生成结果的预览尺寸；页面以实际矩阵推导尺寸。
+- 待生成参数不覆盖已生成结果的预览尺寸；页面以实际网格推导尺寸。
 - studSize 自适应容器宽度，Canvas 不固定像素尺寸
 - 生成进度通过 `<Progress value={progress} />` 展示，非 toast

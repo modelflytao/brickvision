@@ -12,7 +12,7 @@
 
 ```typescript
 class BrickVisionDB extends Dexie {
-  projects: Table<MosaicProject, string>
+  projects: Table<ProjectRecord, string>
 }
 ```
 
@@ -34,7 +34,7 @@ class BrickVisionDB extends Dexie {
 
 ## NOTES
 
-- 存储 `MosaicProject` 完整对象
+- 存储 `ProjectRecord`：设计仍为嵌套数组 `mosaicData`／`layers`，与早期版本格式相同，数据库版本为 1
 - 图像以 data: URL 存储（不做 Blob URL）
 - 配合 `useProjectPersistence` hook 使用
-- 读写通过 normalizeProject 校验；损坏记录不阻断有效列表，真实存储访问错误不得吞掉。
+- 读写通过 `projectFromRecord`／`projectToRecord` 转换和校验；损坏记录不阻断有效列表，真实存储访问错误不得吞掉。

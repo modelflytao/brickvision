@@ -24,11 +24,7 @@ interface ProjectState {
 | Action | Notes |
 |--------|-------|
 | `setCurrentProject` | 设置当前项目 |
-| `updateCurrentProject` | 部分更新项目 |
 | `commitGeneration` | 按项目 ID 原子提交结果，拒绝过期项目，重算尺寸和清单 |
-| `setMosaicData` / `setLayersData` | 兼容旧调用，保持派生数据一致 |
-| `setPartsList` | 设置零件清单 |
-| `setEstimatedPrice` | 设置预估价格 |
 | `updateSettings` | 更新应用设置 |
 
 ## PERSISTENCE
@@ -38,5 +34,5 @@ interface ProjectState {
 
 ## NOTES
 
-- 3D 模式时 `setLayersData` 会自动设置 `is3D=true`
+- 设计数据只经 `commitGeneration` 写入，零件清单由网格计数得出
 - `currentProject` 不存 localStorage（数据量大）

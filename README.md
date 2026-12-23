@@ -1,10 +1,10 @@
 # BrickVision
 
-　　客户端 LEGO 马赛克和体素设计工具。照片可转换为设计图、零件清单和搭建指南；也可导入配对彩色图与深度图、闭合 OBJ 实体。图像处理、颜色匹配、体素计算与导出均在浏览器内完成。
+　　客户端 LEGO 马赛克和体素设计工具。照片可转换为设计图、零件清单和搭建指南；也可导入配对彩色图与深度图、闭合 OBJ 实体。图像处理、颜色匹配、体素计算与导出均在浏览器内完成。颜色匹配、体素计算和 LDraw 正文由 Rust 编写并编译为 WebAssembly，其余部分使用 TypeScript。
 
 ## 运行
 
-　　需要 Node.js 22.12 或更新版本。
+　　需要 Node.js 22.12 或更新版本。编译好的内核已随源码提交，运行和构建不需要安装 Rust。
 
 ```powershell
 npm ci
@@ -36,6 +36,8 @@ npm run dev
 - 彩色图与深度图须同尺寸。深度使用红色通道，0 或透明像素为空，正值至少一层；越亮越高，恒定正值填满所选层数。
 - OBJ 支持正、负索引及共面多边形，要求闭合、面向一致的流形实体。按最大尺寸等比例缩放，只导入几何并使用单色，不读取材质。
 - 每轴 1–128，最多 64 层、262144 个体素位置、20000 个 OBJ 三角面。超限、退化或开放几何会被拒绝；不能保证识别任意自相交网格。
+- OBJ 坐标使用十进制或科学计数法，不接受十六进制写法。
+- 3D 建模和 LDraw 导出需要支持 WebAssembly SIMD 的浏览器（Chrome／Edge 96、Firefox 89、Safari 16.4 或更新版本）。不满足时页面提示升级浏览器；照片转换改用 TypeScript 算法，结果相同，速度较慢。
 - 3D 需要 WebGL，异常时可重试。结果不包含底板、连接优化和结构强度验证，实际搭建前需核对支撑关系。
 
 ## 颜色与导出
@@ -57,30 +59,52 @@ npm run dev
 |---|---|
 | `src/app/` | 页面、项目生命周期与样式 |
 | `src/components/` | 上传、配置、体素入口、预览、指南、导出 |
-| `src/lib/project.ts` | 数据校验、派生尺寸、清单、顶投影 |
-| `src/lib/image-processing/` | 缩放、共享颜色算法、Worker |
-| `src/lib/lego/` | 调色板、几何比例、体素算法和 Worker |
+| `crates/brickvision-core/` | Rust 算法：颜色匹配、OBJ 与深度图体素化、LDraw 正文 |
+| `crates/brickvision-wasm/` | Rust 算法的浏览器接口 |
+| `src/wasm/` | 编译产物，由脚本生成，不手工修改 |
+| `src/lib/compute/` | 体素网格、任务协议、Worker 与内核加载 |
+| `src/lib/project.ts` | 数据校验、保存格式转换、零件清单 |
+| `src/lib/image-processing/` | 缩放、照片匹配入口、无内核时的 TypeScript 算法 |
+| `src/lib/lego/` | 调色板、几何比例、分步索引、体素任务入口 |
 | `src/stores/`、`src/db/`、`src/hooks/` | 状态、IndexedDB、任务编排 |
 | `tests/e2e/` | 浏览器流程与下载验收 |
+| `bench/` | 性能测量和新旧结果比对 |
 | `docs/` | 历史设计、审查与验收记录 |
 
 ## 验证
 
 ```powershell
 npm run lint
-node --test tests/startup/launcher.test.mjs
 npm run typecheck
+npm run check:wasm
 npm test
 npm run test:coverage
+npm run test:startup
 npx playwright install chromium firefox
 npm run build
 npm run test:e2e
 npm run verify
 ```
 
-　　`verify` 依次运行零警告 lint、带覆盖率的全部单元与集成测试、生产构建和浏览器测试。浏览器测试自行启动生产服务，需保证 3100 端口空闲。报告位于 `coverage/` 和 `output/playwright/`，测试使用独立上下文。可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本地 Chromium 系浏览器；Windows 未安装配套 Chromium 时自动使用现有 Edge，仍需安装 Firefox。
+　　`verify` 依次运行零警告 lint、类型检查、内核与源码一致性检查、带覆盖率的全部单元与集成测试、启动脚本测试、生产构建和浏览器测试，不需要安装 Rust。浏览器测试自行启动生产服务，需保证 3100 端口空闲。报告位于 `coverage/` 和 `output/playwright/`，测试使用独立上下文。可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本地 Chromium 系浏览器；Windows 未安装配套 Chromium 时自动使用现有 Edge，仍需安装 Firefox。
 
 　　关键回归涵盖矩形和极端比例、损坏图片、尺寸与清单一致性、取消和过期任务、存储恢复、全层导出、OBJ 几何与尺度边界、PDF 预算和 WebGL 失败恢复。覆盖率统计业务库、Hook、store 与 DB，不等同界面覆盖率或无缺陷保证。
+
+## 修改 Rust 内核
+
+　　工具链版本由 `rust-toolchain.toml` 固定，另需 0.2.130 版 `wasm-bindgen`。Windows 上没有 Visual Studio C++ 工具时，`scripts/cargo.mjs` 自动改用 GNU 工具链。
+
+```powershell
+npm run test:rust
+npm run build:wasm
+npm run check:wasm
+```
+
+　　修改 `crates/` 后须重新运行 `build:wasm`，并将 `src/wasm/` 与源码一起提交；`check:wasm` 发现两者不一致时返回错误。错误编号只能在末尾追加，对应文案位于 `src/lib/compute/kernel-errors.ts`。
+
+　　`tests/fixtures/golden.json` 保存 Rust 改写前（提交 `46f5342`）的输出，用于确认结果没有变化。`bench/generate-golden.mjs` 只接受旧版本目录，不能用当前实现覆盖。性能测量使用 `npm run bench:browser`，测量期间不要运行其他程序。
+
+　　部署时如启用内容安全策略，`script-src` 须包含 `'wasm-unsafe-eval'`，`worker-src` 须允许同源脚本。
 
 ## 贡献约定
 
