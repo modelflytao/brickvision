@@ -37,7 +37,7 @@ npm run dev
 - OBJ 支持正、负索引及共面多边形，要求闭合、面向一致的流形实体。按最大尺寸等比例缩放，只导入几何并使用单色，不读取材质。
 - 每轴 1–128，最多 64 层、262144 个体素位置、20000 个 OBJ 三角面。超限、退化或开放几何会被拒绝；不能保证识别任意自相交网格。
 - OBJ 坐标使用十进制或科学计数法，不接受十六进制写法。
-- 3D 建模和 LDraw 导出需要支持 WebAssembly SIMD 的浏览器（Chrome／Edge 96、Firefox 89、Safari 16.4 或更新版本）。不满足时页面提示升级浏览器；照片转换改用 TypeScript 算法，结果相同，速度较慢。
+- 3D 建模和 LDraw 导出需要支持 WebAssembly SIMD 的浏览器（页面框架本身要求 Chrome／Edge 111、Firefox 111、Safari 16.4 或更新版本，均已支持）。关闭该功能的浏览器会提示升级；照片转换改用 TypeScript 算法，结果相同，速度较慢。
 - 3D 需要 WebGL，异常时可重试。结果不包含底板、连接优化和结构强度验证，实际搭建前需核对支撑关系。
 
 ## 颜色与导出
@@ -86,7 +86,7 @@ npm run test:e2e
 npm run verify
 ```
 
-　　`verify` 依次运行零警告 lint、类型检查、内核与源码一致性检查、带覆盖率的全部单元与集成测试、启动脚本测试、生产构建和浏览器测试，不需要安装 Rust。浏览器测试自行启动生产服务，需保证 3100 端口空闲。报告位于 `coverage/` 和 `output/playwright/`，测试使用独立上下文。可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本地 Chromium 系浏览器；Windows 未安装配套 Chromium 时自动使用现有 Edge，仍需安装 Firefox。
+　　`verify` 依次运行零警告 lint、类型检查、内核与源码一致性检查、带覆盖率的全部单元与集成测试、启动脚本测试（仅 Windows）、生产构建和浏览器测试，不需要安装 Rust。浏览器测试自行启动生产服务，需保证 3100 端口空闲。报告位于 `coverage/` 和 `output/playwright/`，测试使用独立上下文。可通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本地 Chromium 系浏览器；Windows 未安装配套 Chromium 时自动使用现有 Edge，仍需安装 Firefox。
 
 　　关键回归涵盖矩形和极端比例、损坏图片、尺寸与清单一致性、取消和过期任务、存储恢复、全层导出、OBJ 几何与尺度边界、PDF 预算和 WebGL 失败恢复。覆盖率统计业务库、Hook、store 与 DB，不等同界面覆盖率或无缺陷保证。
 
