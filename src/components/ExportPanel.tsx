@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { exportMosaicAsPng, exportPartsListAsCsv } from '@/lib/export/image'
 import { downloadLDraw } from '@/lib/export/ldraw'
 import { getDesignParts } from '@/lib/export/design'
-import { gridToLayers, inspectGrid, topView, type VoxelGrid } from '@/lib/compute/voxel-grid'
+import { inspectGrid, topView, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { DEFAULT_PDF_PARTS_PER_STEP, estimatePdfPages, MAX_PDF_PAGES } from '@/lib/export/pdf-plan'
 
 interface ExportPanelProps {
@@ -33,10 +33,9 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
       return { ...empty, error: cause instanceof Error ? cause.message : '设计数据无效' }
     }
   }, [grid, is3D])
-  const layers = useMemo(() => grid ? gridToLayers(grid) : [[]], [grid])
-  const pdfOptions = useMemo(() => ({ mosaicData: layers[0], layers: is3D ? layers : null, projectName, partsPerStep }), [layers, is3D, projectName, partsPerStep])
+  const pdfOptions = useMemo(() => grid && { grid, is3D, projectName, partsPerStep }, [grid, is3D, projectName, partsPerStep])
   const pages = useMemo(() => {
-    if (!design.parts.length) return 0
+    if (!pdfOptions || !design.parts.length) return 0
     return estimatePdfPages(pdfOptions)
   }, [pdfOptions, design.parts.length])
   const disabled = design.parts.length === 0 || exporting !== null
@@ -58,7 +57,7 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
   const handleExportLDraw = () => runAsyncExport('ldraw', async () => { if (grid) await downloadLDraw(grid, projectName) })
   const handleExportPdf = () => runAsyncExport('pdf', async () => {
     const { exportToPdf } = await import('@/lib/export/pdf')
-    exportToPdf(pdfOptions)
+    if (pdfOptions) exportToPdf(pdfOptions)
   })
   return (
     <Card>

@@ -5,6 +5,7 @@ import { gridFromLayers, inspectGrid } from '@/lib/compute/voxel-grid'
 import { getDesignParts } from '@/lib/export/design'
 import { buildPartsCsv } from '@/lib/export/image'
 import { ldrawFile, ldrawJob } from '@/lib/export/ldraw'
+import { buildPdfDocument } from '@/lib/export/pdf'
 
 const bytes = data => new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
 const run = job => executeJob(job, () => {}).grid
@@ -21,4 +22,6 @@ export const kernelAdapter = {
     return Buffer.concat(ldrawFile(job, parts, name, executeJob(job, () => {}).bytes).map(part => Buffer.from(part)))
   },
   csv: layers => buildPartsCsv(getDesignParts(inspectGrid(gridFromLayers(layers), { allowHoles: true }))),
+  pdf: (layers, is3D, partsPerStep) =>
+    buildPdfDocument({ grid: gridFromLayers(layers), is3D, projectName: 'golden', partsPerStep }).internal.pages.flat().join('\n'),
 }

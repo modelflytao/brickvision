@@ -1,0 +1,136 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "commit": "a733977",
+  "implementation": "kernel",
+  "cases": [
+    {
+      "id": "B1",
+      "medianMs": 2.39,
+      "p95Ms": 3.245,
+      "samples": 200,
+      "baselineMs": 19.465,
+      "speedup": 8.1,
+      "met": false
+    },
+    {
+      "id": "B2",
+      "medianMs": 1.915,
+      "p95Ms": 2.595,
+      "samples": 200,
+      "baselineMs": 13.115,
+      "speedup": 6.8,
+      "met": false
+    },
+    {
+      "id": "B3",
+      "medianMs": 1.8,
+      "p95Ms": 2.34,
+      "samples": 200,
+      "baselineMs": 108.075,
+      "speedup": 60.0,
+      "met": true
+    },
+    {
+      "id": "B3-FULL",
+      "medianMs": 33.345,
+      "p95Ms": 37.415,
+      "samples": 84,
+      "baselineMs": 107.45,
+      "speedup": 3.2,
+      "met": false
+    },
+    {
+      "id": "B4",
+      "medianMs": 13.275,
+      "p95Ms": 16.33,
+      "samples": 186,
+      "baselineMs": 128.17,
+      "speedup": 9.7,
+      "met": false
+    },
+    {
+      "id": "B5",
+      "medianMs": 0.05,
+      "p95Ms": 0.14,
+      "samples": 200,
+      "baselineMs": 12.185,
+      "speedup": 243.7,
+      "met": true
+    },
+    {
+      "id": "B6",
+      "medianMs": 1.99,
+      "p95Ms": 2.66,
+      "samples": 200,
+      "baselineMs": 82.675,
+      "speedup": 41.5,
+      "met": true
+    },
+    {
+      "id": "B7",
+      "medianMs": 1.915,
+      "p95Ms": 2.375,
+      "samples": 200,
+      "baselineMs": 16.135,
+      "speedup": 8.4,
+      "met": false
+    },
+    {
+      "id": "B8",
+      "medianMs": 4.68,
+      "p95Ms": 5.4,
+      "samples": 200,
+      "baselineMs": 48.15,
+      "speedup": 10.3,
+      "met": true
+    },
+    {
+      "id": "B8-ALL",
+      "medianMs": 25.37,
+      "p95Ms": 31.7,
+      "samples": 95,
+      "baselineMs": 47.64,
+      "speedup": 1.9,
+      "met": false
+    },
+    {
+      "id": "B9",
+      "medianMs": 7.925,
+      "p95Ms": 10.65,
+      "samples": 200,
+      "baselineMs": 94.64,
+      "speedup": 11.9,
+      "met": true
+    },
+    {
+      "id": "COPY-128MB",
+      "medianMs": 21.28,
+      "p95Ms": 23.155,
+      "samples": 114
+    },
+    {
+      "id": "KERNEL-LOAD",
+      "medianMs": 7.74,
+      "p95Ms": 8.805,
+      "samples": 200
+    },
+    {
+      "id": "PDF-PAGES",
+      "medianMs": 6.395,
+      "p95Ms": 7.915,
+      "samples": 200
+    },
+    {
+      "id": "PING",
+      "medianMs": 0.075,
+      "p95Ms": 0.18,
+      "samples": 200
+    }
+  ]
+}

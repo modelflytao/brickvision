@@ -3,18 +3,6 @@
 
 import { inspectGrid, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from '@/lib/lego/colors'
-import { getDesignLayers, getMatrixSize } from './design'
-
-export function getTopView(layers: number[][][]): number[][] {
-  const source = getDesignLayers([], layers)
-  const { width, height } = getMatrixSize(source[0])
-  return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => {
-    for (let index = source.length - 1; index >= 0; index--) {
-      if (source[index][y][x] >= 0) return source[index][y][x]
-    }
-    return -1
-  }))
-}
 
 /**
  * 将单层设计渲染为 Canvas

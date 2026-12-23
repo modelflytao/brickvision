@@ -5,6 +5,8 @@ import { executeJob } from '@/lib/compute/execute-job'
 import { packPalette } from '@/lib/compute/palette'
 import { inspectGrid, isVoxelGrid } from '@/lib/compute/voxel-grid'
 import { ldrawJob } from '@/lib/export/ldraw'
+import { estimatePdfPages } from '@/lib/export/pdf-plan'
+import { buildStepIndex, readStep } from '@/lib/lego/step-builder'
 import { partsFromSummary } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
 import { midtoneRgba, noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
@@ -75,6 +77,12 @@ export async function mainCases() {
       useProjectStore.getState().commitGeneration('bench', { grid, summary, is3D: true, colorMode: 'precise' })
     } },
     { id: 'B7', run: () => partsFromSummary(inspectGrid(grid, { allowHoles: true })) },
+    { id: 'B8', run: () => readStep(buildStepIndex(grid, true, 256), 0) },
+    { id: 'B8-ALL', run: () => {
+      const index = buildStepIndex(grid, true, 256)
+      return index.ranges.map((_, position) => readStep(index, position))
+    } },
+    { id: 'PDF-PAGES', run: () => estimatePdfPages({ grid, is3D: true, projectName: 'bench', partsPerStep: 256 }) },
     { id: 'KERNEL-LOAD', run: compileKernel },
   ]
 }

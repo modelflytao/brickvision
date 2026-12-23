@@ -9,6 +9,6 @@ describe('pinned outputs', () => {
   it('reproduces every golden output', async () => {
     const filter = (name: string) => !name.startsWith('ldraw/')
     const pinned = Object.fromEntries(Object.entries(golden).filter(([name]) => filter(name)))
-    expect(await runGoldenCases({ ...legacyAdapter, csv: kernelAdapter.csv }, filter)).toEqual(pinned)
+    expect(await runGoldenCases({ ...legacyAdapter, csv: kernelAdapter.csv, pdf: kernelAdapter.pdf }, filter)).toEqual(pinned)
   }, 30_000)
 })

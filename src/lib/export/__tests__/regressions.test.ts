@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { inflateSync } from 'node:zlib'
-import { buildPartsCsv, getTopView } from '../image'
+import { gridFromLayers } from '@/lib/compute/voxel-grid'
+import { buildPartsCsv } from '../image'
 import { buildPdfDocument, estimatePdfPages } from '../pdf'
-import { generateBuildSteps, generateBuildSteps3D } from '@/lib/lego/step-builder'
 import { getAllColors } from '@/lib/lego/colors'
 
 describe('export and guide regressions', () => {
@@ -11,29 +11,9 @@ describe('export and guide regressions', () => {
     expect(csv).toContain('"Blue,""light""","3024","Line\nBreak",2')
   })
 
-  it('projects topmost occupied colors for a multilayer PNG', () => {
-    expect(getTopView([[[4, 4]], [[-1, 1]]])).toEqual([[4, 1]])
-  })
-
-  it('omits holes from 2D build instructions', () => {
-    expect(generateBuildSteps([[0, -1]], 1)).toHaveLength(1)
-  })
-
-  it('splits each 3D layer by the requested step size', () => {
-    const steps = generateBuildSteps3D([[[0, 0], [0, 0]], [[1, -1], [-1, 1]]], 2)
-    expect(steps).toHaveLength(3)
-    expect(steps.map(step => step.layerIndex)).toEqual([0, 0, 1])
-    expect(steps.every(step => step.parts.reduce((sum, part) => sum + part.positions.length, 0) <= 2)).toBe(true)
-  })
-
-  it('rejects noninteger step sizes', () => {
-    expect(() => generateBuildSteps([[0]], 0.5)).toThrow()
-    expect(() => generateBuildSteps3D([[[0]]], 0)).toThrow()
-  })
-
   it('keeps a default 128 square PDF under 100 pages and 9 MB', () => {
     const matrix = Array.from({ length: 128 }, (_, y) => Array.from({ length: 128 }, (_, x) => [0, 1, 4, 15][(x + y) % 4]))
-    const options = { mosaicData: matrix, partsList: [], projectName: 'test', width: 32, height: 32 }
+    const options = { grid: gridFromLayers([matrix]), is3D: false, projectName: 'test' }
     const doc = buildPdfDocument(options)
     expect(doc.getNumberOfPages()).toBeLessThan(100)
     expect(doc.output('arraybuffer').byteLength).toBeLessThan(9_000_000)
@@ -42,7 +22,7 @@ describe('export and guide regressions', () => {
   })
 
   it('exports 3D guide layers and rejects oversized page budgets', () => {
-    const options = { mosaicData: [[4]], layers: [[[4]], [[1]]], partsList: [], projectName: 'test', width: 1, height: 1, partsPerStep: 1 }
+    const options = { grid: gridFromLayers([[[4]], [[1]]]), is3D: true, projectName: 'test', partsPerStep: 1 }
     const doc = buildPdfDocument(options)
     expect(doc.getNumberOfPages()).toBe(4)
     const streams = [...doc.output().matchAll(/stream\n([\s\S]*?)\nendstream/g)]
@@ -54,6 +34,6 @@ describe('export and guide regressions', () => {
   it('keeps a full palette 128 square guide below 100 pages', () => {
     const colors = getAllColors()
     const matrix = Array.from({ length: 128 }, (_, y) => Array.from({ length: 128 }, (_, x) => colors[(x + y * 128) % colors.length].id))
-    expect(estimatePdfPages({ mosaicData: matrix, projectName: 'full palette' })).toBeLessThan(100)
+    expect(estimatePdfPages({ grid: gridFromLayers([matrix]), is3D: false, projectName: 'full palette' })).toBeLessThan(100)
   })
 })

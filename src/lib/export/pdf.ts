@@ -1,7 +1,8 @@
 import jsPDF from 'jspdf'
 import { getColorById } from '@/lib/lego/colors'
+import { topView, type VoxelGrid } from '@/lib/compute/voxel-grid'
+import { readStep, type StepRange } from '@/lib/lego/step-builder'
 import type { BuildStep } from '@/types'
-import { getTopView } from './image'
 import { createPdfPlan, MAX_PDF_PAGES, type PdfExportOptions } from './pdf-plan'
 export { estimatePdfPages } from './pdf-plan'
 export type { PdfExportOptions } from './pdf-plan'
@@ -10,43 +11,44 @@ function setColor(doc: jsPDF, hex: string): void {
   doc.setFillColor(hex)
 }
 
-function drawColorRuns(doc: jsPDF, matrix: number[][], x: number, y: number, cell: number): void {
-  matrix.forEach((row, rowIndex) => {
-    for (let col = 0; col < row.length;) {
-      const id = row[col]
+function drawColorRuns(doc: jsPDF, { width, depth, cells }: VoxelGrid, x: number, y: number, cell: number): void {
+  for (let row = 0; row < depth; row++) {
+    for (let col = 0; col < width;) {
+      const id = cells[row * width + col]
       let end = col + 1
-      while (end < row.length && row[end] === id) end++
+      while (end < width && cells[row * width + end] === id) end++
       const color = getColorById(id)
       if (color) {
         setColor(doc, color.hex)
-        doc.rect(x + col * cell, y + rowIndex * cell, (end - col) * cell, cell, 'F')
+        doc.rect(x + col * cell, y + row * cell, (end - col) * cell, cell, 'F')
       }
       col = end
     }
-  })
+  }
 }
 
-function drawStep(doc: jsPDF, matrix: number[][], step: BuildStep, completed: Set<string>): void {
-  const width = matrix[0].length
-  const height = matrix.length
+function drawStep(doc: jsPDF, { width, depth: height, cells }: VoxelGrid, range: StepRange, step: BuildStep): void {
+  const layerStart = range.layerIndex * width * height
   const cell = Math.min(175 / width, 140 / height)
   const left = (210 - width * cell) / 2
   const top = 37
   setColor(doc, '#F3F4F6')
   doc.rect(left, top, width * cell, height * cell, 'F')
+  const statusAt = (index: number) => cells[index] < 0 ? 'hole' : index < range.start ? 'done' : 'future'
   // Merge adjacent cells with the same status; completed cells use a neutral tone.
-  matrix.forEach((row, y) => {
+  for (let y = 0; y < height; y++) {
+    const rowStart = layerStart + y * width
     for (let x = 0; x < width;) {
-      const status = row[x] < 0 ? 'hole' : completed.has(`${x},${y}`) ? 'done' : 'future'
+      const status = statusAt(rowStart + x)
       let end = x + 1
-      while (end < width && (row[end] < 0 ? 'hole' : completed.has(`${end},${y}`) ? 'done' : 'future') === status) end++
+      while (end < width && statusAt(rowStart + end) === status) end++
       if (status !== 'future') {
         setColor(doc, status === 'hole' ? '#FFFFFF' : '#94A3B8')
         doc.rect(left + x * cell, top + y * cell, (end - x) * cell, cell, 'F')
       }
       x = end
     }
-  })
+  }
   for (const part of step.parts) {
     const color = getColorById(part.colorId)
     if (!color) continue
@@ -92,18 +94,19 @@ export function buildPdfDocument(options: PdfExportOptions): jsPDF {
   if (!Number.isInteger(maxPages) || maxPages < 1 || plan.pages > maxPages) {
     throw new Error(`预计 ${plan.pages} 页，超过上限 ${maxPages} 页，请增加每步零件数`)
   }
-  const { width, height } = plan.size
+  const { grid } = options
+  const { width, depth: height, layers } = grid
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true, precision: 2 })
-  doc.setProperties({ title: options.projectName, subject: `${width} x ${height} studs; ${plan.layers.length} layers`, author: 'BrickVision' })
+  doc.setProperties({ title: options.projectName, subject: `${width} x ${height} studs; ${layers} layers`, author: 'BrickVision' })
   const title = /^[\x20-\x7E]+$/.test(options.projectName) ? options.projectName : 'BrickVision Mosaic'
   doc.setFontSize(20)
   doc.text(title.slice(0, 70), 105, 30, { align: 'center', maxWidth: 180 })
   doc.setFontSize(11)
-  doc.text(`${width} x ${height} studs | ${plan.layers.length} layer(s)`, 105, 45, { align: 'center' })
+  doc.text(`${width} x ${height} studs | ${layers} layer(s)`, 105, 45, { align: 'center' })
   doc.text(`${plan.parts.reduce((sum, part) => sum + part.quantity, 0)} parts | ${plan.parts.length} colors`, 105, 53, { align: 'center' })
   doc.setFontSize(8)
   doc.text('Top view. Original project name is preserved in the download filename.', 15, 63)
-  const preview = getTopView(plan.layers)
+  const preview = topView(grid)
   const previewCell = Math.min(180 / width, 150 / height)
   drawColorRuns(doc, preview, (210 - width * previewCell) / 2, 75, previewCell)
 
@@ -120,19 +123,15 @@ export function buildPdfDocument(options: PdfExportOptions): jsPDF {
       doc.text(`${part.colorName} | C${getColorById(part.colorId)?.ldrawCode ?? part.colorId} | #${part.partNum} | x ${part.quantity}`, 22, y)
     })
   }
-  let previousLayer: number | undefined
-  let completed = new Set<string>()
-  for (const step of plan.steps) {
-    if (step.layerIndex !== previousLayer) completed = new Set()
-    previousLayer = step.layerIndex
-    const matrix = plan.layers[step.layerIndex ?? 0]
+  plan.steps.ranges.forEach((range, position) => {
+    const step = readStep(plan.steps, position)
     doc.addPage()
     doc.setFontSize(13)
     doc.text(`Step ${step.stepNumber} / ${step.totalSteps}`, 15, 16)
     doc.setFontSize(9)
-    const layerHint = (step.layerIndex ?? 0) > 0 ? 'lower layers already built' : 'start at the base layer'
-    doc.text(`Layer ${(step.layerIndex ?? 0) + 1} / ${plan.layers.length} | ${layerHint}`, 15, 24)
-    drawStep(doc, matrix, step, completed)
+    const layerHint = range.layerIndex > 0 ? 'lower layers already built' : 'start at the base layer'
+    doc.text(`Layer ${range.layerIndex + 1} / ${layers} | ${layerHint}`, 15, 24)
+    drawStep(doc, grid, range, step)
     doc.setFontSize(8)
     doc.text('Parts for this step (C = LDraw color code; names in parts list):', 15, 197)
     drawStepParts(doc, step.parts.slice(0, 108), 204, 6)
@@ -142,8 +141,7 @@ export function buildPdfDocument(options: PdfExportOptions): jsPDF {
       doc.text(`Step ${step.stepNumber} - parts continued`, 15, 20)
       drawStepParts(doc, step.parts.slice(start, start + 38), 35, 1)
     }
-    for (const part of step.parts) for (const pos of part.positions) completed.add(`${pos.x},${pos.y}`)
-  }
+  })
   const pages = doc.getNumberOfPages()
   for (let page = 1; page <= pages; page++) {
     doc.setPage(page)
