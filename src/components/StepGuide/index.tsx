@@ -6,32 +6,32 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { generateBuildSteps, generateBuildSteps3D } from '@/lib/lego/step-builder'
+import { gridToLayers, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from '@/lib/lego/colors'
 import { StepCanvas } from './StepCanvas'
 
 interface StepGuideProps {
-  mosaicData: number[][]
-  layers?: number[][][] | null
-  width?: number
-  height?: number
+  grid: VoxelGrid
+  is3D: boolean
   partsPerStep?: number
 }
 
-export function StepGuide({ mosaicData, layers, partsPerStep = 64 }: StepGuideProps) {
+export function StepGuide({ grid, is3D, partsPerStep = 64 }: StepGuideProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const steps = useMemo(() => layers?.length
+  const layers = useMemo(() => gridToLayers(grid), [grid])
+  const steps = useMemo(() => is3D
     ? generateBuildSteps3D(layers, partsPerStep)
-    : generateBuildSteps(mosaicData, partsPerStep), [mosaicData, layers, partsPerStep])
+    : generateBuildSteps(layers[0], partsPerStep), [layers, is3D, partsPerStep])
   const index = Math.max(0, Math.min(currentIndex, steps.length - 1))
   const step = steps[index]
-  const matrix = layers?.length ? layers[step?.layerIndex ?? 0] : mosaicData
+  const matrix = layers[step?.layerIndex ?? 0]
   const completedSteps = useMemo(() => steps.slice(0, index).filter(previous => previous.layerIndex === step?.layerIndex), [steps, index, step])
   if (!step) return null
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-          <span>搭建指南 {layers?.length ? `（第 ${(step.layerIndex ?? 0) + 1} / ${layers.length} 层）` : ''}</span>
+          <span>搭建指南 {is3D ? `（第 ${(step.layerIndex ?? 0) + 1} / ${layers.length} 层）` : ''}</span>
           <span className="text-sm font-normal text-muted-foreground">第 {step.stepNumber} 步 / 共 {step.totalSteps} 步</span>
         </CardTitle>
       </CardHeader>
@@ -41,7 +41,7 @@ export function StepGuide({ mosaicData, layers, partsPerStep = 64 }: StepGuidePr
           <StepCanvas matrix={matrix} currentStep={step} completedSteps={completedSteps} />
         </div>
         <p className="text-xs text-muted-foreground">红框为本步，淡色为已完成，灰色为待搭建。行、列从 1 开始。</p>
-        {layers?.length ? <p className="text-xs text-muted-foreground">当前显示本层俯视图；较低层已完成。</p> : null}
+        {is3D ? <p className="text-xs text-muted-foreground">当前显示本层俯视图；较低层已完成。</p> : null}
         <div className="space-y-2">
           <p className="text-sm font-medium">本步需要：</p>
           {step.parts.map(part => {

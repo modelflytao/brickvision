@@ -6,42 +6,40 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { exportMosaicAsPng, exportPartsListAsCsv, getTopView } from '@/lib/export/image'
+import { exportMosaicAsPng, exportPartsListAsCsv } from '@/lib/export/image'
 import { downloadLDrawFile } from '@/lib/export/ldraw'
-import { getDesignLayers, getDesignParts } from '@/lib/export/design'
+import { getDesignParts } from '@/lib/export/design'
+import { gridToLayers, inspectGrid, topView, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { DEFAULT_PDF_PARTS_PER_STEP, estimatePdfPages, MAX_PDF_PAGES } from '@/lib/export/pdf-plan'
-import type { PartListItem } from '@/types'
 
 interface ExportPanelProps {
-  mosaicData: number[][] | null
-  layers?: number[][][] | null
-  parts: PartListItem[]
+  grid: VoxelGrid | null
+  is3D: boolean
   projectName?: string
-  width?: number
-  height?: number
 }
 
-export function ExportPanel({ mosaicData, layers, projectName = 'mosaic' }: ExportPanelProps) {
+export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelProps) {
   const [studSize, setStudSize] = useState('20')
   const [showGrid, setShowGrid] = useState(false)
   const [partsPerStep, setPartsPerStep] = useState(DEFAULT_PDF_PARTS_PER_STEP)
   const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const design = useMemo(() => {
+    const empty = { parts: [], preview: null, error: null }
+    if (!grid) return empty
     try {
-      const source = getDesignLayers(mosaicData ?? [], layers)
-      return { source, parts: getDesignParts(source), preview: getTopView(source), error: null }
+      return { parts: getDesignParts(inspectGrid(grid, { allowHoles: is3D })), preview: topView(grid), error: null }
     } catch (cause) {
-      return { source: [], parts: [], preview: [], error: cause instanceof Error ? cause.message : '设计数据无效' }
+      return { ...empty, error: cause instanceof Error ? cause.message : '设计数据无效' }
     }
-  }, [mosaicData, layers])
-  const pdfOptions = useMemo(() => ({ mosaicData: mosaicData ?? [], layers, projectName, partsPerStep }), [mosaicData, layers, projectName, partsPerStep])
+  }, [grid, is3D])
+  const layers = useMemo(() => grid ? gridToLayers(grid) : [[]], [grid])
+  const pdfOptions = useMemo(() => ({ mosaicData: layers[0], layers: is3D ? layers : null, projectName, partsPerStep }), [layers, is3D, projectName, partsPerStep])
   const pages = useMemo(() => {
     if (!design.parts.length) return 0
     return estimatePdfPages(pdfOptions)
   }, [pdfOptions, design.parts.length])
   const disabled = design.parts.length === 0 || exporting
-  const is3D = Boolean(layers?.length)
   const runExport = (action: () => void) => {
     setError(null)
     try { action() } catch (cause) { setError(cause instanceof Error ? cause.message : '导出失败') }
@@ -76,7 +74,7 @@ export function ExportPanel({ mosaicData, layers, projectName = 'mosaic' }: Expo
             </div>
             <div className="flex items-center gap-2 pb-2"><input id="export-grid" type="checkbox" checked={showGrid} onChange={event => setShowGrid(event.target.checked)} /><Label htmlFor="export-grid">显示网格</Label></div>
           </div>
-          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => exportMosaicAsPng(design.preview, `${projectName}${is3D ? '-top-view' : ''}.png`, Number(studSize), showGrid))}><FileImage className="mr-2 h-4 w-4" />下载 PNG</Button>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => { if (design.preview) exportMosaicAsPng(design.preview, `${projectName}${is3D ? '-top-view' : ''}.png`, Number(studSize), showGrid) })}><FileImage className="mr-2 h-4 w-4" />下载 PNG</Button>
         </div>
         <div className="space-y-3">
           <p className="text-sm font-medium">导出零件清单 (CSV)</p>
@@ -86,7 +84,7 @@ export function ExportPanel({ mosaicData, layers, projectName = 'mosaic' }: Expo
         <div className="space-y-3">
           <p className="text-sm font-medium">导出完整模型 (LDraw)</p>
           <p className="text-xs text-muted-foreground">可用 BrickLink Studio 等兼容软件打开。</p>
-          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => downloadLDrawFile(mosaicData ?? [], projectName, layers))}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => downloadLDrawFile(layers[0], projectName, layers))}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
         </div>
         <div className="space-y-3">
           <p className="text-sm font-medium">导出搭建指南 (PDF)</p>

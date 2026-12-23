@@ -3,9 +3,14 @@ import kernelUrl from '@/wasm/brickvision_bg.wasm?url'
 import { initSync } from '@/wasm/brickvision'
 import { executeJob } from '@/lib/compute/execute-job'
 import { packPalette } from '@/lib/compute/palette'
+import { gridFromLayers, inspectGrid, isVoxelGrid } from '@/lib/compute/voxel-grid'
+import { depthToLayers } from '@/lib/lego/voxelizer'
+import { partsFromSummary } from '@/lib/project'
+import { useProjectStore } from '@/stores/projectStore'
 import { noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
 
 const SIZE = 64
+const makeGrid = () => gridFromLayers(depthToLayers(noiseRgba(1024, 1024, 3), noiseRgba(1024, 1024, 4), 1024, 1024, SIZE, SIZE, 'precise'))
 
 async function compileKernel() {
   if (typeof window === 'undefined' && typeof process !== 'undefined') {
@@ -27,10 +32,29 @@ export async function computeCases() {
   ]
 }
 
+/** Worker side of B5: returns a fresh message and its transfer list. */
 export function createTransferSource() {
-  return () => ({ message: 0, transfer: [] })
+  const grid = makeGrid()
+  return () => {
+    const cells = grid.cells.slice()
+    return { message: { ...grid, cells }, transfer: [cells.buffer] }
+  }
 }
 
 export async function mainCases() {
-  return [{ id: 'KERNEL-LOAD', run: compileKernel }]
+  const grid = makeGrid()
+  const store = useProjectStore.getState()
+  store.setCurrentProject({
+    id: 'bench', name: 'bench', originalImage: '', sourceType: 'obj', width: 1, height: 1, colorMode: 'precise',
+    createdAt: new Date(), updatedAt: new Date(), grid: null, is3D: false, partsList: [],
+  })
+  return [
+    { id: 'B6', run: () => {
+      if (!isVoxelGrid(grid)) throw new Error('invalid grid')
+      const summary = inspectGrid(grid, { allowHoles: true })
+      useProjectStore.getState().commitGeneration('bench', { grid, summary, is3D: true, colorMode: 'precise' })
+    } },
+    { id: 'B7', run: () => partsFromSummary(inspectGrid(grid, { allowHoles: true })) },
+    { id: 'KERNEL-LOAD', run: compileKernel },
+  ]
 }

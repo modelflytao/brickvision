@@ -32,7 +32,7 @@ describe('project lifecycle UI', () => {
   })
   it('saves generated work before a new-project transition inside the autosave delay', async () => {
     const project = createImageProject('recent', 'data:image/png;base64,AA==', 1, 1)
-    useProjectStore.getState().setCurrentProject({ ...project, mosaicData: [[0]] })
+    useProjectStore.getState().setCurrentProject({ ...project, grid: { width: 1, depth: 1, layers: 1, cells: Int32Array.of(0) } })
     render(<Home />)
     const button = await screen.findByRole('button', { name: '新建项目' })
     await waitFor(() => expect(button).toBeEnabled())

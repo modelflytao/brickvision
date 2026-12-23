@@ -30,7 +30,7 @@ export default function Home() {
   const [saved, setSaved] = useState<MosaicProject[]>([])
   const [dimensions, setDimensions] = useState<{ id: string; width: number; height: number } | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
-  const hasMosaic = Boolean(project?.mosaicData.length)
+  const hasMosaic = Boolean(project?.grid)
   const refreshList = useCallback(async () => setSaved(await listAll()), [listAll])
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export default function Home() {
     image.src = url
   }
   const preserveCurrent = async () => {
-    if (!useProjectStore.getState().currentProject?.mosaicData.length) return true
+    if (!useProjectStore.getState().currentProject?.grid) return true
     const success = await save()
     if (success) await refreshList()
     return success
@@ -109,7 +109,7 @@ export default function Home() {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
         {(storageError || imageError) && <p role="alert" className="rounded border border-destructive p-3 text-destructive">{storageError || imageError}</p>}
         {!ready ? <p role="status">正在恢复本地项目...</p> : <>
-          {saved.length > 0 && <details><summary className="cursor-pointer">已保存项目（{saved.length}）</summary><ul className="mt-3 space-y-2">{saved.map(item => <li key={item.id} className="flex flex-wrap items-center gap-3"><span className="mr-auto">{item.name} · {item.width} × {item.height}{item.is3D ? ` · ${item.layers?.length} 层` : ''}</span><Button size="sm" variant="outline" disabled={isLoading} aria-label={`打开项目 ${item.name}`} onClick={() => void openProject(item.id)}>打开</Button><Button size="sm" variant="outline" disabled={isLoading} aria-label={`删除项目 ${item.name}`} onClick={() => void remove(item.id).then(success => { if (success) void refreshList() })}>删除</Button></li>)}</ul></details>}
+          {saved.length > 0 && <details><summary className="cursor-pointer">已保存项目（{saved.length}）</summary><ul className="mt-3 space-y-2">{saved.map(item => <li key={item.id} className="flex flex-wrap items-center gap-3"><span className="mr-auto">{item.name} · {item.width} × {item.height}{item.is3D ? ` · ${item.grid?.layers} 层` : ''}</span><Button size="sm" variant="outline" disabled={isLoading} aria-label={`打开项目 ${item.name}`} onClick={() => void openProject(item.id)}>打开</Button><Button size="sm" variant="outline" disabled={isLoading} aria-label={`删除项目 ${item.name}`} onClick={() => void remove(item.id).then(success => { if (success) void refreshList() })}>删除</Button></li>)}</ul></details>}
           {corruptProjects.length > 0 && <details open><summary>无法读取的本地项目（{corruptProjects.length}）</summary><ul className="mt-2 space-y-2">{corruptProjects.map(item => <li key={item.id} className="flex flex-wrap items-center gap-2"><span className="mr-auto">{item.name} · {item.error}</span><Button size="sm" variant="outline" disabled={isLoading} aria-label={`删除损坏项目 ${item.name}`} onClick={() => void remove(item.id).then(success => { if (success) void refreshList() })}>删除损坏记录</Button></li>)}</ul></details>}
           {(!project || showImporter) ? <div className="mx-auto max-w-2xl space-y-5">
             <h2 className="text-2xl font-bold">将照片或模型转换为 LEGO 设计</h2>
@@ -117,7 +117,7 @@ export default function Home() {
             {showImporter ? <VoxelImporter /> : <ImageUploader onImageConfirm={handleImageConfirm} />}
           </div> : <Tabs key={project.id} defaultValue={project.is3D ? '3d' : 'editor'}>
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><h2 className="text-xl font-semibold">{project.name}</h2><p className="text-sm text-muted-foreground">{project.width} × {project.height} studs{project.is3D ? ` · ${project.layers?.length} 层` : ''}</p></div>
+              <div><h2 className="text-xl font-semibold">{project.name}</h2><p className="text-sm text-muted-foreground">{project.width} × {project.height} studs{project.is3D ? ` · ${project.grid?.layers} 层` : ''}</p></div>
               <TabsList className="h-auto flex-wrap">
                 {!project.is3D && <TabsTrigger value="editor">编辑器</TabsTrigger>}
                 <TabsTrigger value="3d" disabled={!hasMosaic}>3D 预览</TabsTrigger>
@@ -127,10 +127,10 @@ export default function Home() {
               </TabsList>
             </div>
             {!project.is3D && <TabsContent value="editor"><MosaicEditor imageUrl={project.originalImage} imageWidth={originalSize?.width ?? project.width} imageHeight={originalSize?.height ?? project.height} /></TabsContent>}
-            <TabsContent value="3d"><Viewer3D mosaicData={project.mosaicData} layers={project.layers} width={project.width} height={project.height} /></TabsContent>
+            <TabsContent value="3d"><Viewer3D grid={project.grid} /></TabsContent>
             <TabsContent value="parts"><PartList parts={project.partsList} /></TabsContent>
-            <TabsContent value="guide"><StepGuide mosaicData={project.mosaicData} layers={project.layers} width={project.width} height={project.height} /></TabsContent>
-            <TabsContent value="export"><ExportPanel mosaicData={project.mosaicData} layers={project.layers} parts={project.partsList} projectName={project.name} width={project.width} height={project.height} /></TabsContent>
+            <TabsContent value="guide">{project.grid && <StepGuide grid={project.grid} is3D={project.is3D} />}</TabsContent>
+            <TabsContent value="export"><ExportPanel grid={project.grid} is3D={project.is3D} projectName={project.name} /></TabsContent>
           </Tabs>}
           {hasMosaic && <p className="text-xs text-muted-foreground">生成结果会自动保存到此浏览器；可通过“保存项目”立即保存。清除浏览器数据会移除本地项目，请同时保留导出文件。</p>}
         </>}

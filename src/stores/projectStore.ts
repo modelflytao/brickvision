@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { MosaicProject, AppSettings, PartListItem } from '@/types'
-import { normalizeProject } from '@/lib/project'
+import { MosaicProject, AppSettings } from '@/types'
+import type { GridSummary, VoxelGrid } from '@/lib/compute/voxel-grid'
+import { partsFromSummary } from '@/lib/project'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -11,13 +12,12 @@ function validDimension(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 128 ? value : fallback
 }
 
+/** A generated design. `summary` must describe `grid`; the generators validate both. */
 export interface GenerationResult {
-  mosaicData: number[][]
-  layers?: number[][][]
-  width: number
-  height: number
+  grid: VoxelGrid
+  summary: GridSummary
+  is3D: boolean
   colorMode: MosaicProject['colorMode']
-  partsList: PartListItem[]
 }
 
 interface ProjectState {
@@ -33,11 +33,6 @@ interface ProjectState {
 
   // Actions
   setCurrentProject: (project: MosaicProject | null) => void
-  updateCurrentProject: (updates: Partial<MosaicProject>) => void
-  setMosaicData: (data: number[][]) => void
-  setLayersData: (layers: number[][][]) => void // 3D 模式
-  setPartsList: (parts: PartListItem[]) => void
-  setEstimatedPrice: (price: number) => void
   commitGeneration: (projectId: string, result: GenerationResult) => boolean
   markSaved: (id: string) => void
   forgetSaved: (id: string) => void
@@ -59,14 +54,15 @@ export const useProjectStore = create<ProjectState>()(
         showPriceEstimate: true,
       },
 
-      setCurrentProject: (project) => set({ currentProject: project ? normalizeProject(project) : null }),
+      setCurrentProject: (project) => set({ currentProject: project }),
 
-      commitGeneration: (projectId, result) => {
+      commitGeneration: (projectId, { grid, summary, is3D, colorMode }) => {
         const current = get().currentProject
         if (!current || current.id !== projectId) return false
-        const project = normalizeProject({ ...current, ...result, is3D: Boolean(result.layers), updatedAt: new Date(), estimatedPrice: undefined })
-        if (project.width !== result.width || project.height !== result.height) throw new Error('生成尺寸与数据不一致')
-        set({ currentProject: project })
+        set({ currentProject: {
+          ...current, grid, is3D, colorMode, width: grid.width, height: grid.depth,
+          partsList: partsFromSummary(summary), estimatedPrice: undefined, updatedAt: new Date(),
+        } })
         return true
       },
 
@@ -76,41 +72,6 @@ export const useProjectStore = create<ProjectState>()(
         lastProjectId: state.lastProjectId === id ? null : state.lastProjectId,
         currentProject: state.currentProject?.id === id ? null : state.currentProject,
       })),
-
-      updateCurrentProject: (updates) =>
-        set((state) => ({
-          currentProject: state.currentProject
-            ? normalizeProject({ ...state.currentProject, ...updates, updatedAt: new Date() })
-            : null,
-        })),
-
-      setMosaicData: (data) =>
-        set((state) => ({
-          currentProject: state.currentProject
-            ? normalizeProject({ ...state.currentProject, mosaicData: data, is3D: false, layers: undefined, updatedAt: new Date(), estimatedPrice: undefined })
-            : null,
-        })),
-
-      setLayersData: (layers) =>
-        set((state) => ({
-          currentProject: state.currentProject
-            ? normalizeProject({ ...state.currentProject, layers, is3D: true, updatedAt: new Date(), estimatedPrice: undefined })
-            : null,
-        })),
-
-      setPartsList: (parts) =>
-        set((state) => ({
-          currentProject: state.currentProject
-            ? { ...state.currentProject, partsList: parts, updatedAt: new Date() }
-            : null,
-        })),
-
-      setEstimatedPrice: (price) =>
-        set((state) => ({
-          currentProject: state.currentProject
-            ? { ...state.currentProject, estimatedPrice: price, updatedAt: new Date() }
-            : null,
-        })),
 
       updateSettings: (newSettings) =>
         set((state) => ({

@@ -1,9 +1,9 @@
 import Dexie, { type Table } from 'dexie'
 import { MosaicProject } from '@/types'
-import { normalizeProject } from '@/lib/project'
+import { projectFromRecord, projectToRecord, type ProjectRecord } from '@/lib/project'
 
 export class BrickVisionDB extends Dexie {
-  projects!: Table<MosaicProject, string>
+  projects!: Table<ProjectRecord, string>
 
   constructor() {
     super('BrickVisionDB')
@@ -28,12 +28,12 @@ export interface ProjectRecords {
 
 // 辅助函数
 export async function saveProject(project: MosaicProject) {
-  return await db.projects.put(normalizeProject(project))
+  return await db.projects.put(projectToRecord(project))
 }
 
 export async function getProject(id: string) {
-  const project = await db.projects.get(id)
-  return project ? normalizeProject(project) : undefined
+  const record = await db.projects.get(id)
+  return record ? projectFromRecord(record) : undefined
 }
 
 export async function listProjectRecords(): Promise<ProjectRecords> {
@@ -43,7 +43,7 @@ export async function listProjectRecords(): Promise<ProjectRecords> {
   const corruptProjects: CorruptProject[] = []
   for (const record of records) {
     try {
-      projects.push(normalizeProject(record))
+      projects.push(projectFromRecord(record))
     } catch (cause) {
       corruptProjects.push({
         id: record.id,

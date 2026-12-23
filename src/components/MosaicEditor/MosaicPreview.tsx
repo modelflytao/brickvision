@@ -2,21 +2,19 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from '@/lib/lego/colors'
 
 interface MosaicPreviewProps {
-  mosaicData: number[][] | null
-  width: number
-  height: number
+  grid: VoxelGrid | null
   showGrid?: boolean
 }
 
 export function MosaicPreview({
-  mosaicData,
-  width,
-  height,
+  grid,
   showGrid = true,
 }: MosaicPreviewProps) {
+  const { width, depth: height } = grid ?? { width: 0, depth: 0 }
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   const studSize = useMemo(() => {
@@ -31,16 +29,16 @@ export function MosaicPreview({
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !mosaicData) return
+    if (!canvas || !grid) return
 
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     ctx.clearRect(0, 0, canvasWidth, canvasHeight)
 
-    for (let y = 0; y < mosaicData.length; y++) {
-      for (let x = 0; x < mosaicData[y].length; x++) {
-        const colorId = mosaicData[y][x]
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const colorId = grid.cells[y * width + x]
         const color = getColorById(colorId)
 
         if (!color) continue
@@ -75,9 +73,9 @@ export function MosaicPreview({
         }
       }
     }
-  }, [mosaicData, canvasWidth, canvasHeight, studSize, showGrid])
+  }, [grid, width, height, canvasWidth, canvasHeight, studSize, showGrid])
 
-  if (!mosaicData?.length) {
+  if (!grid) {
     return (
       <Card>
         <CardHeader>

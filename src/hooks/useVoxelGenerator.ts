@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { generateVoxelAsync, type VoxelJob } from '@/lib/lego/voxel-worker-bridge'
-import { buildPartsListFromLayers, projectLayersToMosaic, validateLayers } from '@/lib/project'
+import type { VoxelGrid } from '@/lib/compute/voxel-grid'
 import { useProjectStore } from '@/stores/projectStore'
 
 export interface UseVoxelGeneratorOptions {
@@ -31,7 +31,7 @@ export function useVoxelGenerator() {
     }
   }, [])
 
-  const run = useCallback(async (job: VoxelJob): Promise<number[][][]> => {
+  const run = useCallback(async (job: VoxelJob): Promise<VoxelGrid> => {
     active.current?.controller.abort()
     const projectId = useProjectStore.getState().currentProject?.id
     if (!projectId) throw new Error('请先创建或打开一个项目')
@@ -41,19 +41,15 @@ export function useVoxelGenerator() {
     setState({ isProcessing: true, progress: 0, error: null })
     const isCurrent = () => mounted.current && sequence.current === requestSequence && !controller.signal.aborted
     try {
-      const layers = await generateVoxelAsync(job, {
+      const result = await generateVoxelAsync(job, {
         signal: controller.signal,
         onProgress: progress => { if (isCurrent()) setState(current => ({ ...current, progress })) },
       })
       if (!isCurrent()) throw cancelled()
-      const { width, height } = validateLayers(layers)
-      const committed = useProjectStore.getState().commitGeneration(projectId, {
-        mosaicData: projectLayersToMosaic(layers), layers, width, height,
-        colorMode: job.colorMode, partsList: buildPartsListFromLayers(layers),
-      })
+      const committed = useProjectStore.getState().commitGeneration(projectId, { ...result, is3D: true, colorMode: job.colorMode })
       if (!committed) throw cancelled()
       if (isCurrent()) setState({ isProcessing: false, progress: 100, error: null })
-      return layers
+      return result.grid
     } catch (error) {
       if (mounted.current && sequence.current === requestSequence) {
         const aborted = controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')

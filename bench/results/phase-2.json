@@ -1,0 +1,76 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "commit": "807433f",
+  "implementation": "kernel",
+  "cases": [
+    {
+      "id": "B1",
+      "medianMs": 2.355,
+      "p95Ms": 2.68,
+      "samples": 200,
+      "baselineMs": 19.465,
+      "speedup": 8.3,
+      "met": false
+    },
+    {
+      "id": "B4",
+      "medianMs": 12.725,
+      "p95Ms": 15.56,
+      "samples": 160,
+      "baselineMs": 128.17,
+      "speedup": 10.1,
+      "met": true
+    },
+    {
+      "id": "B5",
+      "medianMs": 0.045,
+      "p95Ms": 0.205,
+      "samples": 200,
+      "baselineMs": 12.185,
+      "speedup": 270.8,
+      "met": true
+    },
+    {
+      "id": "B6",
+      "medianMs": 1.405,
+      "p95Ms": 1.985,
+      "samples": 200,
+      "baselineMs": 82.675,
+      "speedup": 58.8,
+      "met": true
+    },
+    {
+      "id": "B7",
+      "medianMs": 1.435,
+      "p95Ms": 2.555,
+      "samples": 200,
+      "baselineMs": 16.135,
+      "speedup": 11.2,
+      "met": true
+    },
+    {
+      "id": "COPY-128MB",
+      "medianMs": 19.905,
+      "p95Ms": 22.435,
+      "samples": 126
+    },
+    {
+      "id": "KERNEL-LOAD",
+      "medianMs": 6.93,
+      "p95Ms": 8.1,
+      "samples": 200
+    },
+    {
+      "id": "PING",
+      "medianMs": 0.08,
+      "p95Ms": 0.145,
+      "samples": 200
+    }
+  ]
+}

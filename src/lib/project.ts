@@ -1,72 +1,35 @@
+import { assertGridSize, gridToLayers, inspectGrid, topView, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from '@/lib/lego/colors'
 import type { MosaicProject, PartListItem } from '@/types'
 
-export const PROJECT_LIMITS = { maxDimension: 128, maxLayers: 64, maxVoxels: 262144 }
-
-export function assertDimensions(width: number, height: number, max = 128): void {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > max || height > max || width * height > max * max) {
-    throw new Error(`尺寸必须为 1 到 ${max} 的整数`)
-  }
+/** The stored form of a project. Its fields have not changed since the first release. */
+export interface ProjectRecord {
+  id: string
+  name: string
+  createdAt: Date
+  updatedAt: Date
+  originalImage: string
+  sourceType: NonNullable<MosaicProject['sourceType']>
+  width: number
+  height: number
+  colorMode: MosaicProject['colorMode']
+  mosaicData: number[][]
+  layers?: number[][][]
+  is3D: boolean
+  partsList: PartListItem[]
+  estimatedPrice?: number
 }
 
-export function validateMatrix(matrix: unknown, options: { allowEmpty?: boolean; allowHoles?: boolean } = {}): { width: number; height: number } {
-  if (!Array.isArray(matrix)) throw new Error('颜色矩阵格式无效')
-  if (matrix.length === 0 && options.allowEmpty) return { width: 0, height: 0 }
-  if (matrix.length === 0 || !Array.isArray(matrix[0])) throw new Error('颜色矩阵为空')
-  const width = matrix[0].length
-  assertDimensions(width, matrix.length)
-  for (const row of matrix) {
-    if (!Array.isArray(row) || row.length !== width) throw new Error('颜色矩阵每行宽度必须一致')
-    for (const color of row) {
-      if (!Number.isInteger(color) || (color === -1 ? !options.allowHoles : !getColorById(color))) throw new Error('颜色矩阵包含无效颜色')
-    }
-  }
-  return { width, height: matrix.length }
+export function assertDimensions(width: number, height: number): void {
+  assertGridSize(width, height, 1)
 }
 
-export function validateLayers(layers: unknown): { width: number; height: number; layerCount: number } {
-  if (!Array.isArray(layers) || layers.length === 0 || layers.length > PROJECT_LIMITS.maxLayers) throw new Error('层数必须为 1 到 64')
-  const size = validateMatrix(layers[0], { allowHoles: true })
-  if (size.width * size.height * layers.length > PROJECT_LIMITS.maxVoxels) throw new Error('模型体素数量超出限制')
-  let occupied = false
-  for (const layer of layers) {
-    const current = validateMatrix(layer, { allowHoles: true })
-    if (current.width !== size.width || current.height !== size.height) throw new Error('所有层的尺寸必须一致')
-    if (layer.some((row: number[]) => row.some(color => color !== -1))) occupied = true
-  }
-  if (!occupied) throw new Error('模型中没有可用零件')
-  return { ...size, layerCount: layers.length }
-}
-
-function partsFromMatrices(matrices: number[][][]): PartListItem[] {
-  const counts = new Map<number, number>()
-  for (const matrix of matrices) for (const row of matrix) for (const id of row) {
-    if (id !== -1) counts.set(id, (counts.get(id) ?? 0) + 1)
-  }
+export function partsFromSummary({ counts }: GridSummary): PartListItem[] {
   return [...counts].map(([colorId, quantity]) => {
     const color = getColorById(colorId)
     if (!color) throw new Error('零件包含无效颜色')
     return { partNum: '3024', partName: 'Plate 1×1', colorId, colorName: color.name, quantity }
   }).sort((a, b) => b.quantity - a.quantity || a.colorId - b.colorId)
-}
-
-export function buildPartsList(matrix: number[][]): PartListItem[] {
-  validateMatrix(matrix, { allowEmpty: true })
-  return partsFromMatrices([matrix])
-}
-
-export function buildPartsListFromLayers(layers: number[][][]): PartListItem[] {
-  validateLayers(layers)
-  return partsFromMatrices(layers)
-}
-
-export function projectLayersToMosaic(layers: number[][][]): number[][] {
-  const { width, height } = validateLayers(layers)
-  const projection = Array.from({ length: height }, () => Array<number>(width).fill(-1))
-  for (const layer of layers) for (let z = 0; z < height; z++) for (let x = 0; x < width; x++) {
-    if (layer[z][x] !== -1) projection[z][x] = layer[z][x]
-  }
-  return projection
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -79,73 +42,86 @@ function readDate(value: unknown): Date {
   return date
 }
 
-function readMatrix(value: unknown, allowHoles: boolean): number[][] {
-  validateMatrix(value, { allowEmpty: !allowHoles, allowHoles })
-  if (!Array.isArray(value)) throw new Error('颜色矩阵格式无效')
-  return value.map(row => {
-    if (!Array.isArray(row)) throw new Error('颜色矩阵格式无效')
-    return row.map(color => {
-      if (typeof color !== 'number') throw new Error('颜色值无效')
-      return color
-    })
-  })
-}
-
-/** Recover derived metadata from valid matrix data; reject malformed source data. */
-export function normalizeProject(value: unknown): MosaicProject {
-  if (!isRecord(value) || typeof value.id !== 'string' || !value.id.trim() || typeof value.name !== 'string' || !value.name.trim()) throw new Error('项目标识或名称无效')
-  if (value.colorMode !== 'common' && value.colorMode !== 'precise') throw new Error('颜色模式无效')
-  const sourceType = value.sourceType ?? (value.originalImage === '' && value.is3D === true ? 'obj' : 'image')
-  if (sourceType !== 'image' && sourceType !== 'obj' && sourceType !== 'depth') throw new Error('项目来源类型无效')
-  if (typeof value.originalImage !== 'string' || (value.originalImage === '' ? sourceType !== 'obj' : !/^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/]+=*$/i.test(value.originalImage))) throw new Error('项目图片必须为有效的 data URL')
-  let layers: number[][][] | undefined
-  let mosaicData: number[][]
-  let width: number
-  let height: number
-  if (value.is3D === true) {
-    const size = validateLayers(value.layers)
-    if (!Array.isArray(value.layers)) throw new Error('层数据无效')
-    layers = value.layers.map(layer => readMatrix(layer, true))
-    mosaicData = projectLayersToMosaic(layers)
-    width = size.width
-    height = size.height
-  } else {
-    mosaicData = readMatrix(value.mosaicData, false)
-    if (mosaicData.length) {
-      width = mosaicData[0].length
-      height = mosaicData.length
-    } else {
-      if (typeof value.width !== 'number' || typeof value.height !== 'number') throw new Error('项目尺寸无效')
-      assertDimensions(value.width, value.height)
-      width = value.width
-      height = value.height
+/** Read nested arrays of unknown origin. Colors are only checked to be 32-bit integers here. */
+export function readLayers(value: unknown): VoxelGrid {
+  if (!Array.isArray(value)) throw new Error('层数必须为 1 到 64')
+  const source: unknown[] = value
+  const first = source[0]
+  const rows: unknown[] = Array.isArray(first) ? first : []
+  const width = Array.isArray(rows[0]) ? rows[0].length : 0, depth = rows.length
+  if (source.length > 0 && !Array.isArray(first)) throw new Error('颜色矩阵格式无效')
+  if (source.length > 0 && !Array.isArray(rows[0])) throw new Error('颜色矩阵为空')
+  assertGridSize(width, depth, source.length)
+  const cells = new Int32Array(width * depth * source.length)
+  let offset = 0
+  for (const layer of source) {
+    if (!Array.isArray(layer)) throw new Error('颜色矩阵格式无效')
+    if (layer.length !== depth) throw new Error('所有层的尺寸必须一致')
+    for (const row of layer) {
+      if (!Array.isArray(row)) throw new Error('颜色矩阵格式无效')
+      if (row.length !== width) throw new Error(layer === first ? '颜色矩阵每行宽度必须一致' : '所有层的尺寸必须一致')
+      for (const color of row) {
+        cells[offset] = color
+        // The assignment converts to a 32-bit integer; anything it changed was not a color id.
+        if (cells[offset++] !== color) throw new Error('颜色矩阵包含无效颜色')
+      }
     }
   }
-  const project: MosaicProject = {
-    id: value.id, name: value.name, createdAt: readDate(value.createdAt), updatedAt: readDate(value.updatedAt),
-    originalImage: value.originalImage, sourceType, width, height, colorMode: value.colorMode,
-    mosaicData, partsList: layers ? buildPartsListFromLayers(layers) : buildPartsList(mosaicData), is3D: Boolean(layers),
-  }
-  if (layers) project.layers = layers
-  if (typeof value.estimatedPrice === 'number' && Number.isFinite(value.estimatedPrice) && value.estimatedPrice >= 0) project.estimatedPrice = value.estimatedPrice
-  return project
+  return { width, depth, layers: source.length, cells }
 }
 
-export function validateProject(value: unknown): void {
-  normalizeProject(value)
+function readMetadata(value: Record<string, unknown>) {
+  const { id, name, colorMode, originalImage, estimatedPrice } = value
+  if (typeof id !== 'string' || !id.trim() || typeof name !== 'string' || !name.trim()) throw new Error('项目标识或名称无效')
+  if (colorMode !== 'common' && colorMode !== 'precise') throw new Error('颜色模式无效')
+  const sourceType = value.sourceType ?? (originalImage === '' && value.is3D === true ? 'obj' : 'image')
+  if (sourceType !== 'image' && sourceType !== 'obj' && sourceType !== 'depth') throw new Error('项目来源类型无效')
+  if (typeof originalImage !== 'string' || (originalImage === '' ? sourceType !== 'obj' : !/^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/]+=*$/i.test(originalImage))) throw new Error('项目图片必须为有效的 data URL')
+  const hasPrice = typeof estimatedPrice === 'number' && Number.isFinite(estimatedPrice) && estimatedPrice >= 0
+  return {
+    id, name, createdAt: readDate(value.createdAt), updatedAt: readDate(value.updatedAt),
+    originalImage, sourceType, colorMode, ...(hasPrice ? { estimatedPrice } : {}),
+  } as const
+}
+
+function draftSize(width: unknown, height: unknown): { width: number; height: number } {
+  if (typeof width !== 'number' || typeof height !== 'number') throw new Error('项目尺寸无效')
+  assertDimensions(width, height)
+  return { width, height }
+}
+
+/** Recover derived metadata from valid cells; reject malformed source data. */
+export function projectFromRecord(value: unknown): MosaicProject {
+  if (!isRecord(value)) throw new Error('项目标识或名称无效')
+  const metadata = readMetadata(value)
+  const is3D = value.is3D === true
+  if (!is3D && !Array.isArray(value.mosaicData)) throw new Error('颜色矩阵格式无效')
+  if (!is3D && Array.isArray(value.mosaicData) && value.mosaicData.length === 0) {
+    return { ...metadata, ...draftSize(value.width, value.height), grid: null, is3D, partsList: [] }
+  }
+  const grid = readLayers(is3D ? value.layers : [value.mosaicData])
+  return { ...metadata, width: grid.width, height: grid.depth, grid, is3D, partsList: partsFromSummary(inspectGrid(grid, { allowHoles: is3D })) }
+}
+
+/** Validate a project and convert it to its stored form. */
+export function projectToRecord(project: MosaicProject): ProjectRecord {
+  const metadata = readMetadata({ ...project })
+  const { grid, is3D } = project
+  if (!grid) return { ...metadata, ...draftSize(project.width, project.height), mosaicData: [], partsList: [], is3D: false }
+  const partsList = partsFromSummary(inspectGrid(grid, { allowHoles: is3D }))
+  const [mosaicData] = gridToLayers(topView(grid))
+  return { ...metadata, width: grid.width, height: grid.depth, mosaicData, partsList, is3D, ...(is3D ? { layers: gridToLayers(grid) } : {}) }
+}
+
+function createDraft(draft: Pick<MosaicProject, 'name' | 'originalImage' | 'sourceType' | 'width' | 'height'>): MosaicProject {
+  const now = new Date()
+  return projectFromRecord({ ...draft, id: crypto.randomUUID(), colorMode: 'common', createdAt: now, updatedAt: now, mosaicData: [] })
 }
 
 export function createImageProject(name: string, dataUrl: string, width: number, height: number): MosaicProject {
-  assertDimensions(width, height)
-  return normalizeProject({
-    id: crypto.randomUUID(), name, originalImage: dataUrl, sourceType: 'image', width, height, colorMode: 'common',
-    createdAt: new Date(), updatedAt: new Date(), mosaicData: [], partsList: [],
-  })
+  return createDraft({ name, originalImage: dataUrl, sourceType: 'image', width, height })
 }
 
 export function createModelProject(name: string): MosaicProject {
-  return normalizeProject({
-    id: crypto.randomUUID(), name, originalImage: '', sourceType: 'obj', width: 1, height: 1, colorMode: 'common',
-    createdAt: new Date(), updatedAt: new Date(), mosaicData: [], partsList: [],
-  })
+  return createDraft({ name, originalImage: '', sourceType: 'obj', width: 1, height: 1 })
 }

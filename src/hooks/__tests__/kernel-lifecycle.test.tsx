@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.stubGlobal('Image', LoadedImage)
   mocks.loadKernel.mockReset()
   mocks.resize.mockReturnValue({ width: 1, height: 1, data: Uint8ClampedArray.of(255, 255, 255, 255) })
-  useProjectStore.setState({ currentProject: { id: 'a', name: 'A', createdAt: new Date(), updatedAt: new Date(), originalImage: 'data:image/png;base64,eA==', width: 32, height: 32, colorMode: 'common', mosaicData: [], partsList: [] } })
+  useProjectStore.setState({ currentProject: { id: 'a', name: 'A', createdAt: new Date(), updatedAt: new Date(), originalImage: 'data:image/png;base64,eA==', width: 32, height: 32, colorMode: 'common', grid: null, is3D: false, partsList: [] } })
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -33,7 +33,7 @@ describe('generation while the kernel is unavailable', () => {
     const { result } = renderHook(useMosaicGenerator)
     await act(async () => { await result.current.generate({ imageUrl: 'data:', width: 1, height: 1, colorMode: 'common' }) })
     expect(result.current.error).toBeNull()
-    expect(project()?.mosaicData.flat()).toHaveLength(1)
+    expect(project()?.grid?.cells).toHaveLength(1)
   })
 
   it('reports an outdated browser for OBJ jobs without SIMD', async () => {
@@ -41,7 +41,7 @@ describe('generation while the kernel is unavailable', () => {
     const { result } = renderHook(useVoxelGenerator)
     await act(async () => { await result.current.generateFromObj('fixture', options).catch(() => {}) })
     expect(result.current).toMatchObject({ isProcessing: false, error: '当前浏览器版本过低，无法使用此功能，请升级浏览器' })
-    expect(project()?.mosaicData).toEqual([])
+    expect(project()?.grid).toBeNull()
   })
 
   it('does not commit when the project changes while the kernel loads', async () => {
@@ -55,7 +55,7 @@ describe('generation while the kernel is unavailable', () => {
     await waitFor(() => expect(result.current.isProcessing).toBe(false))
     expect(ControlledWorker.last.sent).toEqual(['job'])
     expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
-    expect(project()).toMatchObject({ id: 'b', mosaicData: [] })
+    expect(project()).toMatchObject({ id: 'b', grid: null })
     expect(result.current.error).toBeNull()
   })
 })

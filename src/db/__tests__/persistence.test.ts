@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, getAllProjects, getProject, listProjectRecords, saveProject } from '../index'
-import { createImageProject } from '@/lib/project'
+import { createImageProject, projectToRecord } from '@/lib/project'
 
 beforeEach(async () => { await db.projects.clear() })
 afterAll(() => db.close())
@@ -9,10 +9,11 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('project persistence validation', () => {
   it('normalizes generated dimensions and parts through real IndexedDB', async () => {
-    const project = { ...createImageProject('photo', 'data:image/png;base64,eA==', 32, 32), mosaicData: [[15, 0]] }
+    const project = { ...createImageProject('photo', 'data:image/png;base64,eA==', 32, 32), grid: { width: 2, depth: 1, layers: 1, cells: Int32Array.of(15, 0) } }
     await saveProject(project)
     const loaded = await getProject(project.id)
-    expect(loaded).toMatchObject({ width: 2, height: 1, mosaicData: [[15, 0]] })
+    expect(loaded).toMatchObject({ width: 2, height: 1, grid: project.grid })
+    expect(await db.projects.get(project.id)).toMatchObject({ width: 2, height: 1, mosaicData: [[15, 0]] })
     expect(loaded?.updatedAt).toBeInstanceOf(Date)
     expect(loaded?.partsList.reduce((sum, part) => sum + part.quantity, 0)).toBe(2)
   })
@@ -25,8 +26,8 @@ describe('project persistence validation', () => {
 
   it('isolates a corrupt record without hiding valid projects or deleting source records', async () => {
     const good = createImageProject('good', 'data:image/png;base64,eA==', 32, 32)
-    const broken = { ...createImageProject('broken', 'data:image/png;base64,eA==', 32, 32), mosaicData: [[999999]] }
-    await db.projects.bulkPut([good, broken])
+    const broken = { ...projectToRecord(createImageProject('broken', 'data:image/png;base64,eA==', 32, 32)), mosaicData: [[999999]] }
+    await db.projects.bulkPut([projectToRecord(good), broken])
     await expect(getProject(broken.id)).rejects.toThrow()
     const records = await listProjectRecords()
     expect(records.projects.map(project => project.id)).toEqual([good.id])

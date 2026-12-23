@@ -6,14 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Scene, type SceneHandle } from './Scene'
 import { MosaicMesh } from './MosaicMesh'
 import { ViewerControls } from './ViewerControls'
+import type { VoxelGrid } from '@/lib/compute/voxel-grid'
 import { LEGO_UNITS } from '@/lib/lego/geometry'
 import { Button } from '@/components/ui/button'
 
 interface Viewer3DProps {
-  mosaicData: number[][] | null
-  layers?: number[][][] | null // 3D 层级数据
-  width: number
-  height: number
+  grid: VoxelGrid | null
 }
 
 function LoadingFallback() {
@@ -40,12 +38,13 @@ class SceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode
   render() { return this.state.failed ? this.props.fallback : this.props.children }
 }
 
-export function Viewer3D({ mosaicData, layers, width, height }: Viewer3DProps) {
+export function Viewer3D({ grid }: Viewer3DProps) {
   const sceneRef = useRef<SceneHandle>(null)
   const [showGrid, setShowGrid] = useState(true)
   const [attempt, setAttempt] = useState(0)
   const [contextLost, setContextLost] = useState(false)
-  const bounds = useMemo(() => ({ width, depth: height, height: (layers?.length || 1) * LEGO_UNITS.PLATE_HEIGHT + LEGO_UNITS.STUD_HEIGHT }), [width, height, layers?.length])
+  const { width, depth, layers } = grid ?? { width: 1, depth: 1, layers: 1 }
+  const bounds = useMemo(() => ({ width, depth, height: layers * LEGO_UNITS.PLATE_HEIGHT + LEGO_UNITS.STUD_HEIGHT }), [width, depth, layers])
   const handleContextLost = useCallback(() => setContextLost(true), [])
   const handleRetry = useCallback(() => { setContextLost(false); setAttempt(value => value + 1) }, [])
 
@@ -53,7 +52,7 @@ export function Viewer3D({ mosaicData, layers, width, height }: Viewer3DProps) {
   const handleZoomIn = useCallback(() => sceneRef.current?.zoomIn(), [])
   const handleZoomOut = useCallback(() => sceneRef.current?.zoomOut(), [])
 
-  if (!mosaicData || mosaicData.length === 0) {
+  if (!grid) {
     return (
       <Card>
         <CardHeader>
@@ -71,19 +70,14 @@ export function Viewer3D({ mosaicData, layers, width, height }: Viewer3DProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>3D 预览 {layers && layers.length > 1 ? `(${layers.length} 层)` : ''}</CardTitle>
+        <CardTitle>3D 预览 {layers > 1 ? `(${layers} 层)` : ''}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="relative w-full h-[500px] rounded-lg overflow-hidden">
           <SceneBoundary key={attempt} fallback={<ViewerFailure onRetry={handleRetry} />}>
           {contextLost ? <ViewerFailure onRetry={handleRetry} /> : <Suspense fallback={<LoadingFallback />}>
             <Scene ref={sceneRef} showGrid={showGrid} bounds={bounds} onContextLost={handleContextLost}>
-              <MosaicMesh
-                mosaicData={mosaicData}
-                layers={layers || undefined}
-                width={width}
-                height={height}
-              />
+              <MosaicMesh grid={grid} />
             </Scene>
           </Suspense>}
           </SceneBoundary>

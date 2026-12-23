@@ -1,3 +1,4 @@
+import type { VoxelGrid } from '@/lib/compute/voxel-grid'
 // LEGO 颜色定义
 export interface LegoColor {
   id: number
@@ -37,12 +38,9 @@ export interface MosaicProject {
   height: number // studs
   colorMode: 'precise' | 'common'
 
-  // 马赛克数据
-  mosaicData: number[][] // 颜色ID矩阵（2D马赛克）
-
-  // 3D 数据支持
-  layers?: number[][][] // [层Y][行Z][列X] = colorId；空格为 -1
-  is3D?: boolean // 是否为 3D 模式
+  // 设计数据；尚未生成时为 null。二维马赛克只有一层且没有空格
+  grid: VoxelGrid | null
+  is3D: boolean // 是否为 3D 模式（单层的三维模型仍为 true）
 
   // 零件清单
   partsList: PartListItem[]

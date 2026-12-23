@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db'
-import { createImageProject } from '@/lib/project'
+import { createImageProject, projectToRecord } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
 import { useProjectPersistence } from '../useProjectPersistence'
 import { toast } from 'sonner'
@@ -42,7 +42,7 @@ describe('save and restore project workflow', () => {
 
   it('makes a corrupt project load visible to the UI', async () => {
     const project = createImageProject('photo', 'data:image/png;base64,eA==', 32, 32)
-    await db.projects.put({ ...project, mosaicData: [[999999]] })
+    await db.projects.put({ ...projectToRecord(project), mosaicData: [[999999]] })
     const { result } = renderHook(useProjectPersistence)
     await act(async () => { expect(await result.current.load(project.id)).toBeNull() })
     expect(result.current.error).toBeTruthy()
@@ -54,7 +54,7 @@ describe('save and restore project workflow', () => {
     const latest = createImageProject('latest', 'data:image/png;base64,eA==', 32, 32)
     older.updatedAt = new Date('2025-01-01')
     latest.updatedAt = new Date('2026-01-01')
-    await db.projects.bulkPut([older, latest])
+    await db.projects.bulkPut([older, latest].map(projectToRecord))
     useProjectStore.setState({ lastProjectId: 'removed-project' })
     const { result } = renderHook(useProjectPersistence)
     await act(async () => { expect((await result.current.restore())?.id).toBe(latest.id) })
@@ -64,7 +64,7 @@ describe('save and restore project workflow', () => {
   it('never replaces a project created while startup restoration is pending', async () => {
     const saved = createImageProject('saved', 'data:image/png;base64,eA==', 32, 32)
     const newlyCreated = createImageProject('new', 'data:image/png;base64,eA==', 32, 32)
-    await db.projects.put(saved)
+    await db.projects.put(projectToRecord(saved))
     const { result } = renderHook(useProjectPersistence)
     await act(async () => {
       const task = result.current.restore()
@@ -76,8 +76,8 @@ describe('save and restore project workflow', () => {
 
   it('reports corrupt list entries while keeping valid projects available and raw records intact', async () => {
     const good = createImageProject('good', 'data:image/png;base64,eA==', 32, 32)
-    const broken = { ...createImageProject('broken', 'data:image/png;base64,eA==', 32, 32), createdAt: new Date(NaN) }
-    await db.projects.bulkPut([good, broken])
+    const broken = { ...projectToRecord(createImageProject('broken', 'data:image/png;base64,eA==', 32, 32)), createdAt: new Date(NaN) }
+    await db.projects.bulkPut([projectToRecord(good), broken])
     const { result } = renderHook(useProjectPersistence)
     await act(async () => { expect((await result.current.listAll()).map(project => project.id)).toEqual([good.id]) })
     expect(result.current.corruptProjects).toEqual([expect.objectContaining({ id: broken.id, name: 'broken' })])
@@ -93,8 +93,8 @@ describe('save and restore project workflow', () => {
     const latest = createImageProject('latest', 'data:image/png;base64,eA==', 32, 32)
     older.updatedAt = new Date('2025-01-01')
     latest.updatedAt = new Date('2026-01-01')
-    const broken = { ...createImageProject('broken', 'data:image/png;base64,eA==', 32, 32), mosaicData: [[999999]] }
-    await db.projects.bulkPut([older, latest, broken])
+    const broken = { ...projectToRecord(createImageProject('broken', 'data:image/png;base64,eA==', 32, 32)), mosaicData: [[999999]] }
+    await db.projects.bulkPut([...[older, latest].map(projectToRecord), broken])
     useProjectStore.setState({ lastProjectId: broken.id })
     const { result } = renderHook(useProjectPersistence)
     await act(async () => { expect((await result.current.restore())?.id).toBe(latest.id) })
@@ -108,8 +108,8 @@ describe('save and restore project workflow', () => {
 
   it('can delete a reported corrupt record without deleting valid projects', async () => {
     const good = createImageProject('good', 'data:image/png;base64,eA==', 32, 32)
-    const broken = { ...createImageProject('broken', 'data:image/png;base64,eA==', 32, 32), mosaicData: [[999999]] }
-    await db.projects.bulkPut([good, broken])
+    const broken = { ...projectToRecord(createImageProject('broken', 'data:image/png;base64,eA==', 32, 32)), mosaicData: [[999999]] }
+    await db.projects.bulkPut([projectToRecord(good), broken])
     const { result } = renderHook(useProjectPersistence)
     await act(async () => { await result.current.listAll() })
     await act(async () => { expect(await result.current.remove(broken.id)).toBe(true); await result.current.listAll() })

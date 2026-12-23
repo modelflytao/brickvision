@@ -14,8 +14,9 @@ describe('voxel worker lifecycle', () => {
     const pending = generateVoxelAsync(job, { onProgress })
     const worker = ControlledWorker.instances[0]
     worker.reply({ type: 'progress', progress: 50 })
-    worker.complete({ width: 2, depth: 1, layers: 1, cells: Int32Array.of(1, -1) })
-    await expect(pending).resolves.toEqual([[[1, -1]]])
+    const grid = { width: 2, depth: 1, layers: 1, cells: Int32Array.of(1, -1) }
+    worker.complete(grid)
+    await expect(pending).resolves.toEqual({ grid, summary: { occupied: 1, counts: new Map([[1, 1]]) } })
     expect(onProgress).toHaveBeenCalledWith(50)
     expect(worker.terminate).toHaveBeenCalledOnce()
   })

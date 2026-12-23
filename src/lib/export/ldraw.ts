@@ -1,5 +1,6 @@
 import { getAllColors, getColorById, LEGACY_COLOR_CODES } from '@/lib/lego/colors'
-import { getDesignLayers, getDesignParts, getMatrixSize } from './design'
+import { gridFromLayers, inspectGrid } from '@/lib/compute/voxel-grid'
+import { getDesignLayers, getMatrixSize } from './design'
 
 // Compatibility exports derive from the palette, which owns color identities.
 export const LDRAW_COLOR_MAP: Record<number, number> = {
@@ -14,7 +15,7 @@ export function exportLayersToLDraw(layers: number[][][], projectName = 'mosaic'
   const source = getDesignLayers([], layers)
   const { width, height } = getMatrixSize(source[0])
   const name = projectName.replace(/[\r\n]/g, ' ')
-  const total = getDesignParts(source).reduce((sum, part) => sum + part.quantity, 0)
+  const total = inspectGrid(gridFromLayers(source), { allowHoles: true }).occupied
   const lines = [
     `0 ${name}`, `0 Name: ${name}.ldr`, '0 Author: BrickVision',
     '0 !LDRAW_ORG Unofficial_Model',

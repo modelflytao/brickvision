@@ -19,8 +19,8 @@ export function MosaicEditor({ imageUrl, imageWidth, imageHeight }: MosaicEditor
   const currentProject = useProjectStore(s => s.currentProject)
   const initialSize = calculateTargetSize(imageWidth, imageHeight, 32)
   const [settings, setSettings] = useState<MosaicSettings>({
-    width: currentProject?.mosaicData.length ? currentProject.width : initialSize.width,
-    height: currentProject?.mosaicData.length ? currentProject.height : initialSize.height,
+    width: currentProject?.grid ? currentProject.width : initialSize.width,
+    height: currentProject?.grid ? currentProject.height : initialSize.height,
     colorMode: currentProject?.colorMode ?? 'common',
     maintainAspectRatio: true,
   })
@@ -70,9 +70,7 @@ export function MosaicEditor({ imageUrl, imageWidth, imageHeight }: MosaicEditor
 
       {/* 右侧：预览面板 */}
       <MosaicPreview
-        mosaicData={currentProject?.mosaicData ?? null}
-        width={currentProject?.width ?? settings.width}
-        height={currentProject?.height ?? settings.height}
+        grid={currentProject?.grid ?? null}
       />
     </div>
   )

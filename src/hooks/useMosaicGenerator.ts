@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { resizeImage } from '@/lib/image-processing/resize'
 import { imageToMosaic } from '@/lib/image-processing/color-match'
-import { assertDimensions, buildPartsList } from '@/lib/project'
+import { gridFromLayers, inspectGrid, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
+import { assertDimensions } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
 
 function loadImageFromUrl(url: string, signal: AbortSignal): Promise<HTMLImageElement> {
@@ -59,18 +60,19 @@ export function useMosaicGenerator() {
       if (!isCurrent()) return
       progress(30)
       const imageData = resizeImage(image, options.width, options.height)
-      let matrix: number[][]
+      let result: { grid: VoxelGrid; summary: GridSummary }
       try {
         const { generateMosaicAsync } = await import('@/lib/image-processing/worker-bridge')
         if (!isCurrent()) return
-        matrix = await generateMosaicAsync({ imageData, useCommonColors: options.colorMode === 'common', signal: active.signal, onProgress: value => progress(40 + Math.round(value * 0.4)) })
+        result = await generateMosaicAsync({ imageData, useCommonColors: options.colorMode === 'common', signal: active.signal, onProgress: value => progress(40 + Math.round(value * 0.4)) })
       } catch (error) {
         if (!isCurrent() || (error instanceof Error && error.name === 'AbortError')) return
-        matrix = imageToMosaic(imageData, options.colorMode === 'common', active.signal)
+        const grid = gridFromLayers([imageToMosaic(imageData, options.colorMode === 'common', active.signal)])
+        result = { grid, summary: inspectGrid(grid, { allowHoles: false }) }
       }
       if (!isCurrent()) return
       progress(90)
-      const committed = useProjectStore.getState().commitGeneration(targetId, { mosaicData: matrix, width: options.width, height: options.height, colorMode: options.colorMode, partsList: buildPartsList(matrix) })
+      const committed = useProjectStore.getState().commitGeneration(targetId, { ...result, is3D: false, colorMode: options.colorMode })
       if (committed && isCurrent()) setState({ isProcessing: false, progress: 100, error: null })
     } catch (error) {
       if (!isCurrent()) return

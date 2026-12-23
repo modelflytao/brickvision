@@ -1,7 +1,7 @@
 import { runKernelJob } from '@/lib/compute/compute-client'
 import { validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
-import { gridToLayers } from '@/lib/compute/voxel-grid'
-import { validateLayers } from '@/lib/project'
+import { inspectGrid, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
+import { readLayers } from '@/lib/project'
 import { getColorById } from './colors'
 
 interface VoxelJobOptions {
@@ -19,19 +19,9 @@ export interface VoxelWorkerOptions {
   onProgress?: (progress: number) => void
   timeoutMs?: number
 }
-function readLayers(value: unknown): number[][][] {
-  validateLayers(value)
-  if (!Array.isArray(value)) throw new Error('无效层数据')
-  return value.map((layer: unknown) => {
-    if (!Array.isArray(layer)) throw new Error('无效层数据')
-    return layer.map((row: unknown) => {
-      if (!Array.isArray(row)) throw new Error('无效行数据')
-      return row.map((color: unknown) => {
-        if (typeof color !== 'number') throw new Error('无效颜色数据')
-        return color
-      })
-    })
-  })
+export interface VoxelResult {
+  grid: VoxelGrid
+  summary: GridSummary
 }
 
 type ObjJob = Extract<VoxelJob, { type: 'obj' }>
@@ -40,7 +30,9 @@ type DepthJob = Extract<VoxelJob, { type: 'depth' }>
 const CANCEL_MESSAGE = '生成已取消'
 const TIMEOUT_MESSAGE = '3D 计算超时，请降低尺寸或简化模型'
 
-async function generateFromObj({ content, width, height, maxLayers, colorId = 1 }: ObjJob, options: VoxelWorkerOptions): Promise<number[][][]> {
+const inspected = (grid: VoxelGrid): VoxelResult => ({ grid, summary: inspectGrid(grid, { allowHoles: true }) })
+
+async function generateFromObj({ content, width, height, maxLayers, colorId = 1 }: ObjJob, options: VoxelWorkerOptions): Promise<VoxelResult> {
   validateSize(width, height, maxLayers)
   if (!getColorById(colorId)) throw new Error('无效 LEGO 颜色')
   if (content.length === 0 || content.length > VOXEL_LIMITS.objBytes) throw new Error('OBJ 文件为空或超过 8 MB')
@@ -48,12 +40,10 @@ async function generateFromObj({ content, width, height, maxLayers, colorId = 1 
     { kind: 'obj', content, width, depth: height, maxLayers, colorId }, [],
     { ...options, cancelMessage: CANCEL_MESSAGE, timeoutMessage: TIMEOUT_MESSAGE },
   )
-  const layers = gridToLayers(grid)
-  validateLayers(layers)
-  return layers
+  return inspected(grid)
 }
 
-export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = {}): Promise<number[][][]> {
+export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = {}): Promise<VoxelResult> {
   if (options.signal?.aborted) throw new DOMException(CANCEL_MESSAGE, 'AbortError')
   const { timeoutMs = 30_000 } = options
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 120_000) throw new Error('无效计算超时')
@@ -61,7 +51,7 @@ export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOpti
   return job.type === 'obj' ? generateFromObj(job, options) : generateFromDepth(job, options, timeoutMs)
 }
 
-function generateFromDepth(job: DepthJob, options: VoxelWorkerOptions, timeoutMs: number): Promise<number[][][]> {
+function generateFromDepth(job: DepthJob, options: VoxelWorkerOptions, timeoutMs: number): Promise<VoxelResult> {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./voxel.worker.ts', import.meta.url), { type: 'module' })
     let settled = false
@@ -90,10 +80,10 @@ function generateFromDepth(job: DepthJob, options: VoxelWorkerOptions, timeoutMs
         options.onProgress?.(Math.max(0, Math.min(100, message.progress)))
       } else if (message.type === 'complete' && 'layers' in message) {
         try {
-          const layers = readLayers(message.layers)
+          const result = inspected(readLayers(message.layers))
           settled = true
           cleanup()
-          resolve(layers)
+          resolve(result)
         } catch (error) { fail(error instanceof Error ? error : new Error('生成数据无效')) }
       } else if (message.type === 'error' && 'error' in message && typeof message.error === 'string') {
         fail(new Error(message.error))

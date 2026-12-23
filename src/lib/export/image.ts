@@ -1,6 +1,7 @@
 // 马赛克图片导出工具
 // 在客户端 Canvas 完成，不涉及后端
 
+import { inspectGrid, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from '@/lib/lego/colors'
 import { getDesignLayers, getMatrixSize } from './design'
 
@@ -16,16 +17,16 @@ export function getTopView(layers: number[][][]): number[][] {
 }
 
 /**
- * 将马赛克矩阵渲染为 Canvas，返回 data URL
+ * 将单层设计渲染为 Canvas
  */
 export function renderMosaicToCanvas(
-  matrix: number[][],
+  grid: VoxelGrid,
   studSize: number = 20,
   showGrid: boolean = false,
   showStuds: boolean = false
 ): HTMLCanvasElement {
-  getDesignLayers(matrix)
-  const { width: cols, height: rows } = getMatrixSize(matrix)
+  inspectGrid(grid, { allowHoles: true })
+  const { width: cols, depth: rows, cells } = grid
   if (!Number.isFinite(studSize) || studSize < 1 || cols * rows * studSize * studSize > 32_000_000) {
     throw new Error('导出图片过大，请降低每格像素')
   }
@@ -39,7 +40,7 @@ export function renderMosaicToCanvas(
 
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      const colorId = matrix[y][x]
+      const colorId = cells[y * cols + x]
       const color = getColorById(colorId)
       if (!color) continue
 
@@ -78,12 +79,12 @@ export function renderMosaicToCanvas(
  * 导出马赛克为 PNG 文件
  */
 export function exportMosaicAsPng(
-  matrix: number[][],
+  grid: VoxelGrid,
   filename: string = 'mosaic.png',
   studSize: number = 20,
   showGrid: boolean = false
 ): void {
-  const canvas = renderMosaicToCanvas(matrix, studSize, showGrid, false)
+  const canvas = renderMosaicToCanvas(grid, studSize, showGrid, false)
   const url = canvas.toDataURL('image/png')
   triggerDownload(url, filename)
 }

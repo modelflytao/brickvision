@@ -1,7 +1,7 @@
 import { runKernelJob } from '@/lib/compute/compute-client'
 import { packPalette } from '@/lib/compute/palette'
-import { gridToLayers } from '@/lib/compute/voxel-grid'
-import { assertDimensions, validateMatrix } from '@/lib/project'
+import { inspectGrid, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
+import { assertDimensions } from '@/lib/project'
 
 interface WorkerGenerateOptions {
   imageData: ImageData
@@ -11,7 +11,7 @@ interface WorkerGenerateOptions {
   timeoutMs?: number
 }
 
-export async function generateMosaicAsync({ imageData, useCommonColors, ...options }: WorkerGenerateOptions): Promise<number[][]> {
+export async function generateMosaicAsync({ imageData, useCommonColors, ...options }: WorkerGenerateOptions): Promise<{ grid: VoxelGrid; summary: GridSummary }> {
   const { width, height } = imageData
   assertDimensions(width, height)
   // Transfer a copy, preserving the caller's pixels for a synchronous fallback.
@@ -22,7 +22,5 @@ export async function generateMosaicAsync({ imageData, useCommonColors, ...optio
     { ...options, cancelMessage: '处理已取消', timeoutMessage: '图像处理超时' },
   )
   if (grid.width !== width || grid.depth !== height || grid.layers !== 1) throw new Error('Worker 返回的尺寸不一致')
-  const [matrix] = gridToLayers(grid)
-  validateMatrix(matrix)
-  return matrix
+  return { grid, summary: inspectGrid(grid, { allowHoles: false }) }
 }

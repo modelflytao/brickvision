@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { saveProject, getProject, listProjectRecords, deleteProject, type CorruptProject } from '@/db/index'
 import { useProjectStore } from '@/stores/projectStore'
-import { normalizeProject } from '@/lib/project'
 import type { MosaicProject } from '@/types'
 
 export function useProjectPersistence() {
@@ -38,9 +37,8 @@ export function useProjectPersistence() {
   const save = useCallback((): Promise<boolean> => run(async () => {
     const current = useProjectStore.getState().currentProject
     if (!current) throw new Error('没有可保存的项目')
-    const project = normalizeProject({ ...current, updatedAt: new Date() })
-    await saveProject(project)
-    useProjectStore.getState().markSaved(project.id)
+    await saveProject({ ...current, updatedAt: new Date() })
+    useProjectStore.getState().markSaved(current.id)
     toast.success('项目已保存')
     return true
   }, false), [run])

@@ -1,4 +1,5 @@
 import { getColorById } from '@/lib/lego/colors'
+import type { GridSummary } from '@/lib/compute/voxel-grid'
 import type { PartListItem } from '@/types'
 
 export function getMatrixSize(matrix: number[][]): { width: number; height: number } {
@@ -22,11 +23,7 @@ export function getDesignLayers(matrix: number[][], layers?: number[][][] | null
   return source
 }
 
-export function getDesignParts(layers: number[][][]): PartListItem[] {
-  const counts = new Map<number, number>()
-  for (const layer of layers) for (const row of layer) for (const id of row) {
-    if (id >= 0) counts.set(id, (counts.get(id) ?? 0) + 1)
-  }
+export function getDesignParts({ counts }: GridSummary): PartListItem[] {
   return Array.from(counts, ([colorId, quantity]) => ({
     partNum: '3024', partName: '1 x 1 Plate', colorId,
     colorName: getColorById(colorId)?.name ?? `Color ${colorId}`, quantity,

@@ -76,12 +76,15 @@ export const COMMON_COLORS: LegoColor[] = sourceColors.filter(c => c.isCommon)
 let allColors = [...sourceColors]
 const legacyById = new Map(LEGACY_COLORS.map(c => [c.id, { ...c, ldrawCode: LEGACY_COLOR_CODES[c.id] }]))
 let colorById = new Map([...legacyById, ...allColors.map(c => [c.id, c] as const)])
+let maxColorId = Math.max(...colorById.keys())
 type PreparedPalette = { color: LegoColor; lab: ReturnType<typeof rgbToLab> }[]
 let prepared: PreparedPalette | null = null
 let preparedCommon: PreparedPalette | null = null
 export function getAllColors(): LegoColor[] { return [...allColors] }
 export function getCommonColors(): LegoColor[] { return [...COMMON_COLORS] }
 export function getColorById(id: number): LegoColor | undefined { return colorById.get(id) }
+/** The largest id that `getColorById` can resolve. */
+export function getMaxColorId(): number { return maxColorId }
 export function setAllColors(colors: LegoColor[]) {
   if (!colors.length || colors.some(c => !Number.isInteger(c.id) || !/^#[0-9a-f]{6}$/i.test(c.hex)) || new Set(colors.map(c => c.id)).size !== colors.length) {
     throw new Error('Invalid color catalog')
@@ -90,6 +93,7 @@ export function setAllColors(colors: LegoColor[]) {
   for (const c of colors) if (!unique.has(c.hex.toUpperCase())) unique.set(c.hex.toUpperCase(), { ...c })
   allColors = [...unique.values()]
   colorById = new Map([...legacyById, ...sourceColors.map(c => [c.id, c] as const), ...allColors.map(c => [c.id, c] as const)])
+  maxColorId = Math.max(...colorById.keys())
   prepared = null
 }
 // 将HEX转换为RGB

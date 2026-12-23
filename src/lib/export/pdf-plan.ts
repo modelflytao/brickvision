@@ -1,4 +1,5 @@
 import { generateBuildSteps, generateBuildSteps3D, validatePartsPerStep } from '@/lib/lego/step-builder'
+import { gridFromLayers, inspectGrid } from '@/lib/compute/voxel-grid'
 import type { PartListItem } from '@/types'
 import { getDesignLayers, getDesignParts, getMatrixSize } from './design'
 
@@ -22,7 +23,7 @@ export function createPdfPlan(options: PdfExportOptions) {
   const layers = getDesignLayers(options.mosaicData, options.layers)
   const size = getMatrixSize(layers[0])
   if (size.width === 0 || size.height === 0) throw new Error('没有可导出的设计')
-  const parts = getDesignParts(layers)
+  const parts = getDesignParts(inspectGrid(gridFromLayers(layers), { allowHoles: true }))
   if (!parts.length) throw new Error('没有可导出的零件')
   const steps = options.layers?.length ? generateBuildSteps3D(layers, partsPerStep) : generateBuildSteps(layers[0], partsPerStep)
   const pages = 1 + Math.ceil(parts.length / 38) + steps.reduce((sum, step) =>
