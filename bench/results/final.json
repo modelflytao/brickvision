@@ -1,0 +1,389 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "oldCommit": "46f5342",
+  "newCommit": "cff6b9c",
+  "method": "Old and new builds alternated for three rounds; each value is the median of the three round medians.",
+  "cases": [
+    {
+      "id": "B1",
+      "oldMs": 19.225,
+      "oldRuns": [
+        19.4,
+        19.225,
+        19.145
+      ],
+      "newMs": 2.355,
+      "newRuns": [
+        2.355,
+        2.34,
+        2.37
+      ],
+      "speedup": 8.2,
+      "met": false,
+      "targetMs": 1.946
+    },
+    {
+      "id": "B2",
+      "oldMs": 12.905,
+      "oldRuns": [
+        12.905,
+        12.69,
+        12.96
+      ],
+      "newMs": 1.685,
+      "newRuns": [
+        1.65,
+        1.76,
+        1.685
+      ],
+      "speedup": 7.7,
+      "met": false,
+      "targetMs": 1.312
+    },
+    {
+      "id": "B3",
+      "oldMs": 106.855,
+      "oldRuns": [
+        108.825,
+        106.855,
+        106.725
+      ],
+      "newMs": 1.72,
+      "newRuns": [
+        1.64,
+        1.765,
+        1.72
+      ],
+      "speedup": 62.1,
+      "met": true,
+      "targetMs": 10.808
+    },
+    {
+      "id": "B3-FULL",
+      "oldMs": 106.4,
+      "oldRuns": [
+        106.4,
+        104.895,
+        106.685
+      ],
+      "newMs": 29.605,
+      "newRuns": [
+        29.605,
+        28.865,
+        32.645
+      ],
+      "speedup": 3.6
+    },
+    {
+      "id": "B4",
+      "oldMs": 123.555,
+      "oldRuns": [
+        128.585,
+        122.885,
+        123.555
+      ],
+      "newMs": 12.545,
+      "newRuns": [
+        12.405,
+        12.665,
+        12.545
+      ],
+      "speedup": 9.8,
+      "met": true,
+      "targetMs": 12.817
+    },
+    {
+      "id": "B5",
+      "oldMs": 12.455,
+      "oldRuns": [
+        12.455,
+        12.105,
+        12.84
+      ],
+      "newMs": 0.03,
+      "newRuns": [
+        0.035,
+        0.03,
+        0.015
+      ],
+      "speedup": 415.2,
+      "met": true,
+      "targetMs": 1.219
+    },
+    {
+      "id": "B6",
+      "oldMs": 82.03,
+      "oldRuns": [
+        82.38,
+        81.99,
+        82.03
+      ],
+      "newMs": 1.945,
+      "newRuns": [
+        1.945,
+        2.07,
+        1.935
+      ],
+      "speedup": 42.2,
+      "met": true,
+      "targetMs": 8.268
+    },
+    {
+      "id": "B7",
+      "oldMs": 15.82,
+      "oldRuns": [
+        15.86,
+        15.82,
+        15.765
+      ],
+      "newMs": 1.875,
+      "newRuns": [
+        1.89,
+        1.875,
+        1.86
+      ],
+      "speedup": 8.4,
+      "met": false,
+      "targetMs": 1.614
+    },
+    {
+      "id": "B8",
+      "oldMs": 48.355,
+      "oldRuns": [
+        48.375,
+        48.355,
+        47.685
+      ],
+      "newMs": 4.535,
+      "newRuns": [
+        4.41,
+        4.535,
+        4.635
+      ],
+      "speedup": 10.7,
+      "met": true,
+      "targetMs": 4.815
+    },
+    {
+      "id": "B8-ALL",
+      "oldMs": 48.31,
+      "oldRuns": [
+        52.14,
+        48.31,
+        47.665
+      ],
+      "newMs": 24.74,
+      "newRuns": [
+        24.74,
+        23.925,
+        25.46
+      ],
+      "speedup": 2.0
+    },
+    {
+      "id": "B9",
+      "oldMs": 99.22,
+      "oldRuns": [
+        99.305,
+        94.335,
+        99.22
+      ],
+      "newMs": 7.585,
+      "newRuns": [
+        7.585,
+        7.615,
+        7.18
+      ],
+      "speedup": 13.1,
+      "met": true,
+      "targetMs": 9.464
+    },
+    {
+      "id": "COPY-128MB",
+      "oldMs": 21.765,
+      "oldRuns": [
+        22.32,
+        19.675,
+        21.765
+      ],
+      "newMs": 20.69,
+      "newRuns": [
+        20.69,
+        19.465,
+        20.805
+      ],
+      "speedup": 1.1
+    },
+    {
+      "id": "KERNEL-LOAD",
+      "newMs": 7.55,
+      "newRuns": [
+        7.61,
+        7.55,
+        7.28
+      ]
+    },
+    {
+      "id": "PDF-PAGES",
+      "newMs": 6.365,
+      "newRuns": [
+        6.12,
+        6.365,
+        6.38
+      ]
+    },
+    {
+      "id": "PING",
+      "oldMs": 0.09,
+      "oldRuns": [
+        0.1,
+        0.09,
+        0.07
+      ],
+      "newMs": 0.08,
+      "newRuns": [
+        0.075,
+        0.08,
+        0.09
+      ],
+      "speedup": 1.1
+    }
+  ],
+  "ui": [
+    {
+      "id": "depth-64",
+      "oldMs": 688,
+      "oldRuns": [
+        688,
+        745,
+        686.1
+      ],
+      "newMs": 417.4,
+      "newRuns": [
+        410.6,
+        423.7,
+        417.4
+      ],
+      "speedup": 1.6
+    },
+    {
+      "id": "guide-tab",
+      "oldMs": 301.689,
+      "oldRuns": [
+        301.689,
+        278.479,
+        308.21
+      ],
+      "newMs": 282.031,
+      "newRuns": [
+        283.234,
+        260.566,
+        282.031
+      ],
+      "speedup": 1.1
+    },
+    {
+      "id": "ldraw-download",
+      "oldMs": 417.156,
+      "oldRuns": [
+        417.156,
+        407.378,
+        444.142
+      ],
+      "newMs": 414.262,
+      "newRuns": [
+        565.227,
+        414.262,
+        412.791
+      ],
+      "speedup": 1.0
+    },
+    {
+      "id": "obj-64",
+      "oldMs": 528.9,
+      "oldRuns": [
+        507.6,
+        531,
+        528.9
+      ],
+      "newMs": 116.6,
+      "newRuns": [
+        112.2,
+        116.6,
+        121.5
+      ],
+      "speedup": 4.5
+    },
+    {
+      "id": "pdf-download",
+      "oldMs": 3395.774,
+      "oldRuns": [
+        3395.774,
+        3386.571,
+        3411.425
+      ],
+      "newMs": 3274.237,
+      "newRuns": [
+        3342.132,
+        3052.783,
+        3274.237
+      ],
+      "speedup": 1.0
+    },
+    {
+      "id": "photo-128",
+      "oldMs": 229,
+      "oldRuns": [
+        229,
+        238.1,
+        228.6
+      ],
+      "newMs": 168.9,
+      "newRuns": [
+        180.7,
+        155.5,
+        168.9
+      ],
+      "speedup": 1.4
+    },
+    {
+      "id": "save",
+      "oldMs": 791.4,
+      "oldRuns": [
+        799.3,
+        791.4,
+        759.6
+      ],
+      "newMs": 398.6,
+      "newRuns": [
+        398.6,
+        408.8,
+        397.8
+      ],
+      "speedup": 2.0
+    },
+    {
+      "id": "viewer-tab",
+      "oldMs": 94.793,
+      "oldRuns": [
+        94.793,
+        88.328,
+        110.371
+      ],
+      "newMs": 74.901,
+      "newRuns": [
+        77.416,
+        69.948,
+        74.901
+      ],
+      "speedup": 1.3
+    }
+  ],
+  "targets": "One tenth of the medians in baseline.json."
+}
