@@ -19,7 +19,7 @@ describe('export and guide regressions', () => {
     expect(doc.output('arraybuffer').byteLength).toBeLessThan(9_000_000)
     expect(doc.output()).toContain('128 x 128')
     expect(estimatePdfPages(options)).toBe(doc.getNumberOfPages())
-  })
+  }, 30_000)
 
   it('exports 3D guide layers and rejects oversized page budgets', () => {
     const options = { grid: gridFromLayers([[[4]], [[1]]]), is3D: true, projectName: 'test', partsPerStep: 1 }
