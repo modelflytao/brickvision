@@ -1,6 +1,6 @@
 //! Solid voxelization of closed OBJ models, identical to `voxelizeObjModel` in the original voxelizer.ts.
 
-use crate::obj::Vertex;
+use crate::obj::{larger, smaller, Vertex};
 use crate::{parse_obj, KernelError, Mesh, Progress};
 
 /// Plate height in studs: 3.2 mm / 8 mm.
@@ -20,66 +20,99 @@ pub struct Grid {
 
 /// Give vertices at the same position the same number. -0 equals 0.
 fn canonical_vertices(vertices: &[Vertex]) -> Vec<u32> {
-    let mut order: Vec<([u64; 3], u32)> = vertices
-        .iter()
-        .enumerate()
-        .map(|(index, vertex)| (vertex.map(|value| (value + 0.0).to_bits()), index as u32))
-        .collect();
-    order.sort_unstable();
-    let mut ids = vec![0; vertices.len()];
-    let mut id = 0;
-    for index in 0..order.len() {
-        if index > 0 && order[index].0 != order[index - 1].0 {
-            id += 1;
-        }
-        ids[order[index].1 as usize] = id;
-    }
-    ids
+    const EMPTY: u32 = u32::MAX;
+    let key = |index: usize| vertices[index].map(|value| (value + 0.0).to_bits());
+    // Open addressing at most half full; a slot holds the first vertex at its position.
+    let mask = (vertices.len() * 2).next_power_of_two() - 1;
+    let mut slots = vec![EMPTY; mask + 1];
+    (0..vertices.len())
+        .map(|index| {
+            let bits = key(index);
+            let hash = bits.iter().fold(0u64, |hash, part| {
+                (hash.rotate_left(5) ^ part).wrapping_mul(0x517c_c1b7_2722_0a95)
+            });
+            let mut slot = (hash >> 32) as usize & mask;
+            loop {
+                match slots[slot] {
+                    EMPTY => {
+                        slots[slot] = index as u32;
+                        return index as u32;
+                    }
+                    first if key(first as usize) == bits => return first,
+                    _ => slot = (slot + 1) & mask,
+                }
+            }
+        })
+        .collect()
 }
 
-/// Every edge must be used exactly once in each direction, and the solid must have volume.
+/// Whether every edge is used exactly once in each direction. No edge may join a vertex to itself.
+fn edges_are_paired(edges: &[[u32; 2]], vertex_count: usize) -> bool {
+    // Bucket the edges by their lower vertex, then sort each short bucket by (upper, direction).
+    let mut starts = vec![0u32; vertex_count + 1];
+    for [a, b] in edges {
+        starts[*a.min(b) as usize + 1] += 1;
+    }
+    for index in 0..vertex_count {
+        starts[index + 1] += starts[index];
+    }
+    let mut next = starts.clone();
+    let mut sorted = vec![0u32; edges.len()];
+    for &[a, b] in edges {
+        let slot = &mut next[a.min(b) as usize];
+        sorted[*slot as usize] = a.max(b) << 1 | u32::from(a < b);
+        *slot += 1;
+    }
+    starts.windows(2).all(|range| {
+        let bucket = &mut sorted[range[0] as usize..range[1] as usize];
+        bucket.sort_unstable();
+        bucket.len().is_multiple_of(2)
+            && bucket
+                .chunks_exact(2)
+                .all(|pair| pair[0] & 1 == 0 && pair[1] == pair[0] | 1)
+    })
+}
+
+/// The model must be a closed, consistently oriented solid with volume.
 fn assert_closed(mesh: &Mesh) -> Result<(), KernelError> {
     let origin = mesh.vertices[mesh.faces[0][0] as usize];
-    let mut extent = 0.0f64;
-    for vertex in &mesh.vertices {
-        for axis in 0..3 {
-            let offset = vertex[axis] - origin[axis];
-            if !offset.is_finite() {
-                return Err(KernelError::ObjInvalidExtent);
-            }
-            extent = extent.max(offset.abs());
+    let mut local: Vec<Vertex> = mesh
+        .vertices
+        .iter()
+        .map(|vertex| [0, 1, 2].map(|axis| vertex[axis] - origin[axis]))
+        .collect();
+    let mut extent = 0.0;
+    for offset in local.iter().flatten() {
+        if !offset.is_finite() {
+            return Err(KernelError::ObjInvalidExtent);
         }
+        extent = larger(extent, offset.abs());
     }
     if extent == 0.0 {
         return Err(KernelError::ObjInvalidExtent);
     }
+    for value in local.iter_mut().flatten() {
+        *value /= extent;
+    }
 
     let ids = canonical_vertices(&mesh.vertices);
-    let mut edges: Vec<(u64, bool)> = Vec::with_capacity(mesh.faces.len() * 3);
+    let mut edges: Vec<[u32; 2]> = Vec::with_capacity(mesh.faces.len() * 3);
     let mut volume = 0.0;
     for face in &mesh.faces {
+        let corners = face.map(|index| ids[index as usize]);
         for index in 0..3 {
-            let a = ids[face[index] as usize];
-            let b = ids[face[(index + 1) % 3] as usize];
-            if a == b {
+            let edge = [corners[index], corners[(index + 1) % 3]];
+            if edge[0] == edge[1] {
                 return Err(KernelError::ObjDegenerateEdge);
             }
-            edges.push((u64::from(a.min(b)) << 32 | u64::from(a.max(b)), a < b));
+            edges.push(edge);
         }
-        let [a, b, c] = face.map(|index| {
-            let vertex = mesh.vertices[index as usize];
-            [0, 1, 2].map(|axis| (vertex[axis] - origin[axis]) / extent)
-        });
+        let [a, b, c] = face.map(|index| local[index as usize]);
         volume += a[0] * (b[1] * c[2] - b[2] * c[1])
             + a[1] * (b[2] * c[0] - b[0] * c[2])
             + a[2] * (b[0] * c[1] - b[1] * c[0]);
     }
-    edges.sort_unstable();
-    let paired = edges.chunk_by(|a, b| a.0 == b.0);
-    if !paired
-        .into_iter()
-        .all(|edge| edge.len() == 2 && edge[0].1 != edge[1].1)
-    {
+    if !edges_are_paired(&edges, mesh.vertices.len()) {
         return Err(KernelError::ObjNotManifold);
     }
     if volume.abs() < 1e-12 {
@@ -106,11 +139,11 @@ fn project([a, b, c]: [Vertex; 3], width: usize, depth: usize) -> Option<Project
         return None;
     }
     let first = |axis: usize| {
-        let low = a[axis].min(b[axis]).min(c[axis]);
+        let low = smaller(smaller(a[axis], b[axis]), c[axis]);
         ((low - 0.5 - 1e-7).ceil() as i32).max(0)
     };
     let last = |axis: usize, size: usize| {
-        let high = a[axis].max(b[axis]).max(c[axis]);
+        let high = larger(larger(a[axis], b[axis]), c[axis]);
         ((high - 0.5 + 1e-7).floor() as i32).min(size as i32 - 1)
     };
     Some(Projected {
@@ -144,8 +177,8 @@ pub fn voxelize_obj(
     let mut maximum = [f64::NEG_INFINITY; 3];
     for vertex in &mesh.vertices {
         for axis in 0..3 {
-            minimum[axis] = minimum[axis].min(vertex[axis]);
-            maximum[axis] = maximum[axis].max(vertex[axis]);
+            minimum[axis] = smaller(minimum[axis], vertex[axis]);
+            maximum[axis] = larger(maximum[axis], vertex[axis]);
         }
     }
     let ranges = [0, 1, 2].map(|axis| maximum[axis] - minimum[axis]);
@@ -186,6 +219,11 @@ pub fn voxelize_obj(
     let mut cells = vec![-1; width * depth * layers];
     let mut occupied = false;
     let mut columns: Vec<Vec<f64>> = vec![Vec::new(); width];
+    // Filled runs of the current row, written layer by layer. Most columns have at most one:
+    // `bottoms` and `heights` hold it, and `more` collects the rest as (x, bottom, height).
+    let mut bottoms = vec![0u32; width];
+    let mut heights = vec![0u32; width];
+    let mut more: Vec<(usize, u32, u32)> = Vec::new();
     for (z, row) in rows.iter().enumerate() {
         let pz = z as f64 + 0.5 + RAY_OFFSET_Z;
         for &index in row {
@@ -214,13 +252,37 @@ pub fn voxelize_obj(
             for pair in hits.chunks_exact(2) {
                 let bottom = ((pair[0] - 0.5 - 1e-8).ceil() as i32).max(0);
                 let top = ((pair[1] - 0.5 + 1e-8).floor() as i32).min(layers as i32 - 1);
-                for y in bottom..=top {
-                    cells[(y as usize * depth + z) * width + x] = color_id;
+                if bottom <= top {
+                    let (bottom, height) = (bottom as u32, (top - bottom + 1) as u32);
+                    if heights[x] == 0 {
+                        (bottoms[x], heights[x]) = (bottom, height);
+                    } else {
+                        more.push((x, bottom, height));
+                    }
                     occupied = true;
                 }
             }
             hits.clear();
         }
+        for y in 0..layers as u32 {
+            let start = (y as usize * depth + z) * width;
+            let row = &mut cells[start..start + width];
+            for ((cell, &bottom), &height) in row.iter_mut().zip(&bottoms).zip(&heights) {
+                // One unsigned comparison covers both ends of the run.
+                *cell = if y.wrapping_sub(bottom) < height {
+                    color_id
+                } else {
+                    -1
+                };
+            }
+            for &(x, bottom, height) in &more {
+                if y.wrapping_sub(bottom) < height {
+                    row[x] = color_id;
+                }
+            }
+        }
+        heights.fill(0);
+        more.clear();
         progress.advance(10, z + 1, depth);
     }
     if !occupied {

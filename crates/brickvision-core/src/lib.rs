@@ -4,6 +4,7 @@ mod color;
 mod error;
 mod obj;
 mod progress;
+mod simd;
 mod voxel;
 
 pub use color::{match_pixels, Palette};

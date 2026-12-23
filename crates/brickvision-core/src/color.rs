@@ -1,12 +1,12 @@
 //! Nearest palette color in CIE LAB, identical to `src/lib/image-processing/match-core.ts`.
 
+use crate::simd::{F32x4, LANES};
 use crate::{KernelError, Progress};
 use std::sync::OnceLock;
 
 /// Upper bound for the difference between two approximate distances and their exact
 /// counterparts: component errors up to 0.01 give at most 0.035, plus rounding headroom.
 const AMBIGUITY: f32 = 0.05;
-const LANES: usize = 4;
 
 /// sRGB channel values converted to linear light, scaled to 0..=100.
 struct Linear {
@@ -51,37 +51,84 @@ fn exact_lab(r: u8, g: u8, b: u8) -> [f64; 3] {
     [116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)]
 }
 
-/// Cube root of a positive number: bit estimate plus two Halley steps.
-fn fast_cbrt(value: f32) -> f32 {
-    let mut root = f32::from_bits(value.to_bits() / 3 + 709_921_077);
+/// Cube root of positive numbers: bit estimate plus two Halley steps.
+#[inline(always)]
+fn fast_cbrt(value: F32x4) -> F32x4 {
+    let doubled = value.add(value);
+    let mut root = value.cbrt_estimate();
     for _ in 0..2 {
-        let cube = root * root * root;
-        root *= (cube + 2.0 * value) / (2.0 * cube + value);
+        let cube = root.mul(root).mul(root);
+        root = root.mul(cube.add(doubled).div(cube.add(cube).add(value)));
     }
     root
 }
 
-fn fast_lab(r: u8, g: u8, b: u8) -> [f32; 3] {
+/// Approximate L, a and b of four colors; each component is within 0.01 of `exact_lab`.
+#[inline(always)]
+fn fast_lab(colors: &[[u8; 3]; LANES]) -> [F32x4; 3] {
     let table = &linear().fast;
-    let (r, g, b) = (table[r as usize], table[g as usize], table[b as usize]);
-    let curve = |value: f32| {
-        if value > 0.008856 {
-            fast_cbrt(value)
-        } else {
-            7.787 * value + 16.0 / 116.0
-        }
+    let channel = |index: usize| F32x4::new(colors.map(|color| table[color[index] as usize]));
+    let (r, g, b) = (channel(0), channel(1), channel(2));
+    // Matrix rows divided by the white point.
+    let curve = |x: f32, y: f32, z: f32, white: f32| {
+        let weighted = |channel: F32x4, weight: f32| channel.mul(F32x4::splat(weight / white));
+        let value = weighted(r, x).add(weighted(g, y)).add(weighted(b, z));
+        let line = value
+            .mul(F32x4::splat(7.787))
+            .add(F32x4::splat(16.0 / 116.0));
+        value.select_less(F32x4::splat(0.008856), line, fast_cbrt(value))
     };
-    let fx = curve((r * 0.4124 + g * 0.3576 + b * 0.1805) / 95.047);
-    let fy = curve((r * 0.2126 + g * 0.7152 + b * 0.0722) / 100.0);
-    let fz = curve((r * 0.0193 + g * 0.1192 + b * 0.9505) / 108.883);
-    [116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz)]
+    let fx = curve(0.4124, 0.3576, 0.1805, 95.047);
+    let fy = curve(0.2126, 0.7152, 0.0722, 100.0);
+    let fz = curve(0.0193, 0.1192, 0.9505, 108.883);
+    [
+        fy.mul(F32x4::splat(116.0)).sub(F32x4::splat(16.0)),
+        fx.sub(fy).mul(F32x4::splat(500.0)),
+        fy.sub(fz).mul(F32x4::splat(200.0)),
+    ]
 }
+
+/// Pixels matched together: two vectors share every load of a palette color.
+const BATCH: usize = 2 * LANES;
 
 pub struct Palette {
     ids: Vec<i32>,
     exact: Vec<[f64; 3]>,
-    /// One `[l; 4], [a; 4], [b; 4]` block per four colors, padded with unreachable values.
-    fast: Vec<[[f32; LANES]; 3]>,
+    /// L, a, b and the palette position, repeated in every lane.
+    fast: Vec<[F32x4; 4]>,
+}
+
+/// The two smallest approximate distances of four pixels, and the position of the smallest.
+#[derive(Clone, Copy)]
+struct Nearest {
+    lab: [F32x4; 3],
+    best: F32x4,
+    second: F32x4,
+    position: F32x4,
+}
+
+impl Nearest {
+    #[inline(always)]
+    fn new(pixels: &[[u8; 3]]) -> Self {
+        let far = F32x4::splat(f32::INFINITY);
+        Self {
+            lab: fast_lab(&[pixels[0], pixels[1], pixels[2], pixels[3]]),
+            best: far,
+            second: far,
+            position: F32x4::splat(0.0),
+        }
+    }
+
+    #[inline(always)]
+    fn visit(&mut self, color: &[F32x4; 4]) {
+        let l = self.lab[0].sub(color[0]);
+        let a = self.lab[1].sub(color[1]);
+        let b = self.lab[2].sub(color[2]);
+        let distance = l.mul(l).add(a.mul(a)).add(b.mul(b));
+        self.position = distance.select_less(self.best, color[3], self.position);
+        self.second = self.second.min(self.best.max(distance));
+        self.best = self.best.min(distance);
+    }
 }
 
 impl Palette {
@@ -98,13 +145,11 @@ impl Palette {
             .map(|color| exact_lab(color[0], color[1], color[2]))
             .collect();
         let fast = exact
-            .chunks(LANES)
-            .map(|block| {
-                std::array::from_fn(|axis| {
-                    std::array::from_fn(|lane| {
-                        block.get(lane).map_or(1.0e9, |color| color[axis] as f32)
-                    })
-                })
+            .iter()
+            .enumerate()
+            .map(|(position, &[l, a, b])| {
+                // Positions are small integers, which f32 represents exactly.
+                [l as f32, a as f32, b as f32, position as f32].map(F32x4::splat)
             })
             .collect();
         Ok(Self {
@@ -114,68 +159,47 @@ impl Palette {
         })
     }
 
-    /// The closest color by exact LAB distance. Approximate distances rule out all but
-    /// the near-equidistant candidates, which are then compared exactly.
-    pub fn nearest(&self, r: u8, g: u8, b: u8) -> i32 {
-        let lab = fast_lab(r, g, b);
-        let mut lowest = [f32::INFINITY; LANES];
-        for block in &self.fast {
-            let distances = block_distances(block, lab);
-            for lane in 0..LANES {
-                lowest[lane] = if distances[lane] < lowest[lane] {
-                    distances[lane]
+    /// The closest colors by exact LAB distance. Approximate distances settle every pixel whose
+    /// runner-up is clearly farther away; near-equidistant pixels are compared exactly.
+    ///
+    /// Kept out of line: browsers optimize a function while it is being called repeatedly, but
+    /// cannot replace one long-running call.
+    #[inline(never)]
+    fn nearest(&self, pixels: &[[u8; 3]; BATCH], cells: &mut Vec<i32>, count: usize) {
+        let mut low = Nearest::new(&pixels[..LANES]);
+        let mut high = Nearest::new(&pixels[LANES..]);
+        for color in &self.fast {
+            low.visit(color);
+            high.visit(color);
+        }
+        for (pixels, nearest) in pixels[..count].chunks(LANES).zip([low, high]) {
+            let best = nearest.best.to_array();
+            let second = nearest.second.to_array();
+            let position = nearest.position.to_array();
+            for (lane, &pixel) in pixels.iter().enumerate() {
+                let limit = best[lane].sqrt() + AMBIGUITY;
+                let entry = if second[lane] <= limit * limit {
+                    self.exact_nearest(pixel)
                 } else {
-                    lowest[lane]
+                    position[lane] as usize
                 };
+                cells.push(self.ids[entry]);
             }
         }
-        let minimum = lowest.into_iter().fold(f32::INFINITY, f32::min);
-        let limit = (minimum.sqrt() + AMBIGUITY).powi(2);
+    }
 
-        let (mut candidate, mut count) = (0, 0);
+    fn exact_nearest(&self, [r, g, b]: [u8; 3]) -> usize {
+        let lab = exact_lab(r, g, b);
         let mut best = (f64::INFINITY, 0);
-        let mut target = None;
-        for (index, block) in self.fast.iter().enumerate() {
-            let distances = block_distances(block, lab);
-            let mut close = 0u32;
-            for (lane, distance) in distances.iter().enumerate() {
-                close |= u32::from(*distance <= limit) << lane;
-            }
-            while close != 0 {
-                let entry = index * LANES + close.trailing_zeros() as usize;
-                close &= close - 1;
-                if count > 0 {
-                    let exact = *target.get_or_insert_with(|| exact_lab(r, g, b));
-                    if count == 1 {
-                        best = (self.exact_distance(candidate, exact), candidate);
-                    }
-                    let distance = self.exact_distance(entry, exact);
-                    if distance < best.0 {
-                        best = (distance, entry);
-                    }
-                }
-                candidate = entry;
-                count += 1;
+        for (entry, color) in self.exact.iter().enumerate() {
+            let (l, a, b) = (lab[0] - color[0], lab[1] - color[1], lab[2] - color[2]);
+            let distance = l * l + a * a + b * b;
+            if distance < best.0 {
+                best = (distance, entry);
             }
         }
-        self.ids[if count > 1 { best.1 } else { candidate }]
+        best.1
     }
-
-    fn exact_distance(&self, entry: usize, lab: [f64; 3]) -> f64 {
-        let color = self.exact[entry];
-        let (l, a, b) = (lab[0] - color[0], lab[1] - color[1], lab[2] - color[2]);
-        l * l + a * a + b * b
-    }
-}
-
-#[inline(always)]
-fn block_distances(block: &[[f32; LANES]; 3], lab: [f32; 3]) -> [f32; LANES] {
-    std::array::from_fn(|lane| {
-        let l = block[0][lane] - lab[0];
-        let a = block[1][lane] - lab[1];
-        let b = block[2][lane] - lab[2];
-        l * l + a * a + b * b
-    })
 }
 
 /// Composite a channel over white, rounding halves up as `Math.round` does.
@@ -196,21 +220,18 @@ pub fn match_pixels(
     }
     let mut progress = Progress::new(progress);
     let mut cells = Vec::with_capacity(width * height);
-    let mut previous = None;
+    let mut batch = [[0; 3]; BATCH];
     for (row, line) in rgba.chunks_exact(width * 4).enumerate() {
-        for pixel in line.chunks_exact(4) {
-            let color = if pixel[3] == 255 {
-                [pixel[0], pixel[1], pixel[2]]
-            } else {
-                let alpha = f64::from(pixel[3]) / 255.0;
-                [0, 1, 2].map(|channel| over_white(pixel[channel], alpha))
-            };
-            let id = match previous {
-                Some((last, id)) if last == color => id,
-                _ => palette.nearest(color[0], color[1], color[2]),
-            };
-            previous = Some((color, id));
-            cells.push(id);
+        for pixels in line.chunks(BATCH * 4) {
+            for (color, pixel) in batch.iter_mut().zip(pixels.chunks_exact(4)) {
+                *color = if pixel[3] == 255 {
+                    [pixel[0], pixel[1], pixel[2]]
+                } else {
+                    let alpha = f64::from(pixel[3]) / 255.0;
+                    [0, 1, 2].map(|channel| over_white(pixel[channel], alpha))
+                };
+            }
+            palette.nearest(&batch, &mut cells, pixels.len() / 4);
         }
         progress.advance(0, row + 1, height);
     }
@@ -239,21 +260,41 @@ mod tests {
 
     #[test]
     fn exact_palette_colors_map_to_themselves() {
-        for (index, [r, g, b]) in RGB.into_iter().enumerate() {
-            assert_eq!(palette().nearest(r, g, b), 10 + index as i32);
-        }
+        let rgba: Vec<u8> = RGB.iter().flat_map(|&[r, g, b]| [r, g, b, 255]).collect();
+        assert_eq!(matched(&rgba, 5, 1), Ok(vec![10, 11, 12, 13, 14]));
     }
 
     #[test]
     fn ties_choose_the_first_palette_entry() {
         let tied = Palette::new(&[7, 3], &[9, 9, 9, 9, 9, 9]).unwrap();
-        assert_eq!(tied.nearest(200, 10, 90), 7);
+        assert_eq!(
+            match_pixels(&[200, 10, 90, 255], 1, 1, &tied, &mut |_| {}),
+            Ok(vec![7])
+        );
     }
 
     #[test]
     fn transparent_pixels_use_white_backing() {
         assert_eq!(matched(&[0, 0, 0, 0], 1, 1), Ok(vec![11]));
         assert_eq!(matched(&[0, 0, 0, 255], 1, 1), Ok(vec![10]));
+    }
+
+    #[test]
+    fn batches_agree_with_the_exact_search_at_every_row_length() {
+        let palette = palette();
+        for width in [1, 15, 16, 17, 40] {
+            let rgba: Vec<u8> = (0..width as u32 * 3)
+                .flat_map(|index| {
+                    let [_, r, g, b] = index.wrapping_mul(2_654_435_761).to_be_bytes();
+                    [r, g, b, 255]
+                })
+                .collect();
+            let expected: Vec<i32> = rgba
+                .chunks_exact(4)
+                .map(|pixel| palette.ids[palette.exact_nearest([pixel[0], pixel[1], pixel[2]])])
+                .collect();
+            assert_eq!(matched(&rgba, width, 3), Ok(expected));
+        }
     }
 
     #[test]
@@ -285,11 +326,17 @@ mod tests {
     #[ignore = "visits all 2^24 colors; run with --release -- --ignored"]
     fn fast_lab_error_is_within_bound() {
         let mut worst = 0.0f64;
-        for value in 0..1u32 << 24 {
-            let [_, r, g, b] = value.to_be_bytes();
-            let (exact, fast) = (exact_lab(r, g, b), fast_lab(r, g, b));
-            for axis in 0..3 {
-                worst = worst.max((exact[axis] - f64::from(fast[axis])).abs());
+        for first in (0..1u32 << 24).step_by(LANES) {
+            let colors: [[u8; 3]; LANES] = std::array::from_fn(|lane| {
+                let [_, r, g, b] = (first + lane as u32).to_be_bytes();
+                [r, g, b]
+            });
+            let fast = fast_lab(&colors).map(F32x4::to_array);
+            for (lane, [r, g, b]) in colors.into_iter().enumerate() {
+                let exact = exact_lab(r, g, b);
+                for axis in 0..3 {
+                    worst = worst.max((exact[axis] - f64::from(fast[axis][lane])).abs());
+                }
             }
         }
         assert!(worst <= 0.01, "worst component error {worst}");
