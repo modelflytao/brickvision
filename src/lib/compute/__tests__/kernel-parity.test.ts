@@ -20,4 +20,18 @@ describe('Rust kernel', () => {
     expect(Object.keys(pinned)).toHaveLength(14)
     expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
   }, 30_000)
+
+  it('matches every golden OBJ model', async () => {
+    const filter = (name: string) => name.startsWith('obj/')
+    const pinned = expected(filter)
+    expect(Object.keys(pinned)).toHaveLength(15)
+    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
+  }, 30_000)
+
+  it('reports the original message for every invalid OBJ model', async () => {
+    const filter = (name: string) => name.startsWith('obj-invalid/')
+    const pinned = expected(filter)
+    expect(Object.keys(pinned)).toHaveLength(24)
+    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
+  })
 })

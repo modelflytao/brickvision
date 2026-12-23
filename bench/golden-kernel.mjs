@@ -1,5 +1,5 @@
 // Runs the golden inputs directly on the Rust kernel. The caller initializes the module first.
-import { match_pixels } from '@/wasm/brickvision'
+import { match_pixels, obj_to_voxels } from '@/wasm/brickvision'
 import { getAllColors, getCommonColors } from '@/lib/lego/colors'
 import { kernelErrorMessage } from '@/lib/compute/kernel-errors'
 
@@ -19,7 +19,13 @@ function call(run) {
   }
 }
 
+function takeGrid(grid) {
+  const { width, depth, layers } = grid
+  return { width, depth, layers, cells: grid.take_cells() }
+}
+
 export const kernelAdapter = {
+  obj: (text, width, depth, layers, colorId) => takeGrid(call(() => obj_to_voxels(text, width, depth, layers, colorId, () => {}))),
   match: (data, width, height, mode) => {
     const { ids, rgb } = packPalette(mode === 'common' ? getCommonColors() : getAllColors())
     return { width, depth: height, layers: 1, cells: call(() => match_pixels(bytes(data), width, height, ids, rgb, () => {})) }

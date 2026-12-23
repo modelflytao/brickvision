@@ -2,8 +2,12 @@
 
 mod color;
 mod error;
+mod obj;
 mod progress;
+mod voxel;
 
 pub use color::{match_pixels, Palette};
 pub use error::KernelError;
+pub use obj::{parse_obj, Mesh};
 pub use progress::Progress;
+pub use voxel::{voxelize_obj, Grid};

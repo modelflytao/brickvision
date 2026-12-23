@@ -1,19 +1,41 @@
 /* tslint:disable */
 /* eslint-disable */
 
+/**
+ * A voxel grid handed to JavaScript. `take_cells` moves the cells out, so call it once.
+ */
+export class KernelGrid {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    take_cells(): Int32Array;
+    readonly depth: number;
+    readonly layers: number;
+    readonly width: number;
+}
+
 export function match_pixels(rgba: Uint8Array | number[], width: number, height: number, ids: Int32Array | number[], rgb: Uint8Array | number[], progress: Function): Int32Array;
+
+export function obj_to_voxels(text: string, max_width: number, max_depth: number, max_layers: number, color_id: number, progress: Function): KernelGrid;
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_get_kernelgrid_depth: (a: number) => number;
+    readonly __wbg_get_kernelgrid_layers: (a: number) => number;
+    readonly __wbg_get_kernelgrid_width: (a: number) => number;
+    readonly __wbg_kernelgrid_free: (a: number, b: number) => void;
+    readonly kernelgrid_take_cells: (a: number) => [number, number];
     readonly match_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: any) => [number, number, number, number];
+    readonly obj_to_voxels: (a: number, b: number, c: number, d: number, e: number, f: number, g: any) => [number, number, number];
     readonly __wbindgen_exn_store: (a: number) => void;
     readonly __externref_table_alloc: () => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
-    readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __externref_table_dealloc: (a: number) => void;
+    readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_start: () => void;
 }
 
