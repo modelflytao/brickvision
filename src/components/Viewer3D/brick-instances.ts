@@ -1,5 +1,5 @@
 import { inspectGrid, type VoxelGrid } from '@/lib/compute/voxel-grid'
-import { getColorById } from '@/lib/lego/colors'
+import { getColorById, getMaxColorId } from '@/lib/lego/colors'
 import { LEGO_UNITS } from '@/lib/lego/geometry'
 
 export interface BrickGroup {
@@ -9,16 +9,41 @@ export interface BrickGroup {
   positions: Float32Array
 }
 
+/**
+ * Mark the bricks with a brick on all 26 sides. Checking only the six faces is not enough:
+ * plates are narrower than a stud, so bricks also show through the gaps at a diagonal.
+ */
+function findHidden({ width, depth, layers, cells }: VoxelGrid): Uint8Array {
+  let filled = new Uint8Array(cells.length)
+  for (let index = 0; index < cells.length; index++) filled[index] = cells[index] === -1 ? 0 : 1
+  // Requiring filled neighbors along one axis after another covers the whole 3 x 3 x 3 block.
+  for (const [stride, size] of [[1, width], [width, depth], [width * depth, layers]]) {
+    const next = new Uint8Array(filled.length)
+    // The first and last cells along the axis have no neighbor on one side, so they stay visible.
+    for (let start = 0; start < filled.length; start += stride * size) {
+      const end = start + stride * (size - 1)
+      for (let index = start + stride; index < end; index++) next[index] = filled[index - stride] & filled[index] & filled[index + stride]
+    }
+    filled = next
+  }
+  return filled
+}
+
+/** Positions of the bricks that can be seen, by color. */
 export function groupBricks(grid: VoxelGrid): BrickGroup[] {
   const { width, depth, layers, cells } = grid
   const { counts } = inspectGrid(grid, { allowHoles: true })
+  const hidden = findHidden(grid)
+  const hiddenCounts = new Int32Array(getMaxColorId() + 1)
+  for (let index = 0; index < cells.length; index++) if (hidden[index]) hiddenCounts[cells[index]]++
   const groups = new Map<number, BrickGroup & { used: number }>()
-  for (const [colorId, count] of counts) {
-    groups.set(colorId, { colorId, color: getColorById(colorId)?.hex ?? '#ccc', positions: new Float32Array(count * 3), used: 0 })
+  for (const [colorId, total] of counts) {
+    const count = total - hiddenCounts[colorId]
+    if (count) groups.set(colorId, { colorId, color: getColorById(colorId)?.hex ?? '#ccc', positions: new Float32Array(count * 3), used: 0 })
   }
   let index = 0
-  for (let y = 0; y < layers; y++) for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++) {
-    const group = groups.get(cells[index++])
+  for (let y = 0; y < layers; y++) for (let z = 0; z < depth; z++) for (let x = 0; x < width; x++, index++) {
+    const group = hidden[index] ? undefined : groups.get(cells[index])
     if (!group) continue
     group.positions[group.used++] = x - width / 2 + 0.5
     group.positions[group.used++] = y * LEGO_UNITS.PLATE_HEIGHT
