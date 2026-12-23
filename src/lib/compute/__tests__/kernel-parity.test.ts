@@ -3,49 +3,32 @@ import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import golden from '../../../../tests/fixtures/golden.json'
 import { runGoldenCases } from '../../../../tests/fixtures/golden-cases.mjs'
+import { imageToMosaic } from '@/lib/image-processing/color-match'
 import { initSync } from '@/wasm/brickvision'
 import { kernelAdapter } from '../../../../bench/golden-kernel.mjs'
+import { gridFromLayers } from '../voxel-grid'
 
-const expected = (filter: (name: string) => boolean) =>
-  Object.fromEntries(Object.entries(golden).filter(([name]) => filter(name)))
+const GROUPS = { match: 14, depth: 10, obj: 15, 'obj-invalid': 24, ldraw: 5, csv: 5, pdf: 10 }
+const pinned = (group: string) => Object.fromEntries(Object.entries(golden).filter(([name]) => name.startsWith(`${group}/`)))
+const run = (adapter: typeof kernelAdapter, group: string) => runGoldenCases(adapter, (name: string) => name.startsWith(`${group}/`))
 
-describe('Rust kernel', () => {
+describe('outputs pinned from the original implementation', () => {
   beforeAll(() => {
     initSync({ module: readFileSync(path.resolve('src/wasm/brickvision_bg.wasm')) })
   })
 
-  it('matches every golden color case', async () => {
-    const filter = (name: string) => name.startsWith('match/')
-    const pinned = expected(filter)
-    expect(Object.keys(pinned)).toHaveLength(14)
-    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
-  }, 30_000)
-
-  it('matches every golden depth map', async () => {
-    const filter = (name: string) => name.startsWith('depth/')
-    const pinned = expected(filter)
-    expect(Object.keys(pinned)).toHaveLength(10)
-    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
-  }, 30_000)
-
-  it('matches every golden OBJ model', async () => {
-    const filter = (name: string) => name.startsWith('obj/')
-    const pinned = expected(filter)
-    expect(Object.keys(pinned)).toHaveLength(15)
-    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
-  }, 30_000)
-
-  it('matches every golden LDraw file', async () => {
-    const filter = (name: string) => name.startsWith('ldraw/')
-    const pinned = expected(filter)
-    expect(Object.keys(pinned)).toHaveLength(5)
-    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
+  it('has a test for every pinned case', () => {
+    expect(Object.values(GROUPS).reduce((sum, count) => sum + count, 0)).toBe(Object.keys(golden).length)
   })
 
-  it('reports the original message for every invalid OBJ model', async () => {
-    const filter = (name: string) => name.startsWith('obj-invalid/')
-    const pinned = expected(filter)
-    expect(Object.keys(pinned)).toHaveLength(24)
-    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
-  })
+  it.each(Object.entries(GROUPS))('reproduces every %s case', async (group, count) => {
+    expect(Object.keys(pinned(group))).toHaveLength(count)
+    expect(await run(kernelAdapter, group)).toEqual(pinned(group))
+  }, 30_000)
+
+  it('reproduces every match case without the kernel', async () => {
+    const match = (data: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, mode: string) =>
+      gridFromLayers([imageToMosaic({ data, width, height, colorSpace: 'srgb' } as ImageData, mode === 'common')])
+    expect(await run({ ...kernelAdapter, match }, 'match')).toEqual(pinned('match'))
+  }, 30_000)
 })

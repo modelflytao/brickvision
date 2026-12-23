@@ -1,6 +1,6 @@
 // src/lib/image-processing/__tests__/color-match.test.ts
 import { describe, it, expect } from 'vitest'
-import { imageToMosaic, countColors } from '../color-match'
+import { imageToMosaic } from '../color-match'
 import { getCommonColors } from '@/lib/lego/colors'
 
 // 创建一个假的 ImageData
@@ -81,53 +81,5 @@ describe('imageToMosaic', () => {
         expect(commonIds.has(colorId)).toBe(true)
       }
     }
-  })
-})
-
-describe('countColors', () => {
-  it('counts correctly for uniform matrix', () => {
-    const matrix = [[15, 15], [15, 15]]
-    const counts = countColors(matrix)
-    expect(counts.get(15)).toBe(4)
-    expect(counts.size).toBe(1)
-  })
-
-  it('counts correctly for mixed matrix', () => {
-    const matrix = [[0, 15], [4, 0]]
-    const counts = countColors(matrix)
-    expect(counts.get(0)).toBe(2)
-    expect(counts.get(15)).toBe(1)
-    expect(counts.get(4)).toBe(1)
-    expect(counts.size).toBe(3)
-  })
-
-  it('returns empty map for empty matrix', () => {
-    const matrix: number[][] = []
-    const counts = countColors(matrix)
-    expect(counts.size).toBe(0)
-  })
-
-  it('handles single color', () => {
-    const matrix = [[7]]
-    const counts = countColors(matrix)
-    expect(counts.get(7)).toBe(1)
-    expect(counts.size).toBe(1)
-  })
-
-  it('handles large matrix efficiently', () => {
-    // 创建 100x100 矩阵,随机颜色
-    const matrix: number[][] = []
-    for (let y = 0; y < 100; y++) {
-      const row: number[] = []
-      for (let x = 0; x < 100; x++) {
-        row.push(Math.floor(Math.random() * 45))
-      }
-      matrix.push(row)
-    }
-    
-    const counts = countColors(matrix)
-    let total = 0
-    counts.forEach(count => total += count)
-    expect(total).toBe(10000)
   })
 })

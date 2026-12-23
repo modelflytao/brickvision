@@ -1,5 +1,5 @@
-// Measures whole user operations against a production build of this checkout.
-// Usage: node bench/ui-timings.mjs [--merge <results.json>]. Opens a visible browser to use the real GPU.
+// Measures whole user operations against the production build in --root (default: this checkout).
+// Usage: node bench/ui-timings.mjs [--root <built checkout>] [--merge <results.json>]. Opens a visible browser to use the real GPU.
 import { spawn } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -12,7 +12,7 @@ import { createRandom, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
 
 const RUNS = 5
 const url = 'http://127.0.0.1:3100'
-const { values } = parseArgs({ options: { merge: { type: 'string' } } })
+const { values } = parseArgs({ options: { root: { type: 'string', default: repo }, merge: { type: 'string' } } })
 const button = name => `button:text-is("${name}")`
 
 const random = createRandom(9)
@@ -22,7 +22,7 @@ const depth = { name: 'depth.png', mimeType: 'image/png', buffer: noisePng(512) 
 const model = { name: 'sphere.obj', mimeType: 'text/plain', buffer: Buffer.from(sphereObj(100, 100, 0.4)) }
 
 if (await fetch(url).then(() => true, () => false)) throw new Error('Port 3100 is in use')
-const server = spawn(process.execPath, [path.join(repo, 'node_modules/next/dist/bin/next'), 'start', '-p', '3100'], { cwd: repo, stdio: 'ignore' })
+const server = spawn(process.execPath, [path.join(repo, 'node_modules/next/dist/bin/next'), 'start', '-p', '3100'], { cwd: path.resolve(values.root), stdio: 'ignore' })
 const browser = await chromium.launch({ headless: false, executablePath: browserExecutable(chromium) })
 const times = new Map()
 const record = (id, value) => times.set(id, [...(times.get(id) ?? []), value])

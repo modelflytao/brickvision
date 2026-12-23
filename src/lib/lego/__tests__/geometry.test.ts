@@ -14,3 +14,11 @@ describe('shared plate geometry', () => {
     geometry.dispose()
   })
 })
+
+describe('LEGO proportions', () => {
+  it('normalizes 8 mm stud spacing and 3.2 mm plate height consistently with LDraw', () => {
+    expect(LEGO_UNITS.PLATE_HEIGHT / LEGO_UNITS.PLATE_WIDTH).toBeCloseTo(8 / 20)
+    expect(LEGO_UNITS.STUD_DIAMETER).toBeCloseTo(0.6)
+    expect(LEGO_UNITS.BRICK_HEIGHT).toBeCloseTo(1.2)
+  })
+})
