@@ -1,0 +1,149 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "commit": "46f5342",
+  "implementation": "legacy",
+  "cases": [
+    {
+      "id": "B1",
+      "medianMs": 19.465,
+      "p95Ms": 23.5,
+      "samples": 124
+    },
+    {
+      "id": "B2",
+      "medianMs": 13.115,
+      "p95Ms": 14.465,
+      "samples": 187
+    },
+    {
+      "id": "B3",
+      "medianMs": 108.075,
+      "p95Ms": 119.04,
+      "samples": 23
+    },
+    {
+      "id": "B4",
+      "medianMs": 128.17,
+      "p95Ms": 198.475,
+      "samples": 20
+    },
+    {
+      "id": "B5",
+      "medianMs": 12.185,
+      "p95Ms": 15.4,
+      "samples": 200
+    },
+    {
+      "id": "B6",
+      "medianMs": 82.675,
+      "p95Ms": 89.12,
+      "samples": 24
+    },
+    {
+      "id": "B7",
+      "medianMs": 16.135,
+      "p95Ms": 18.73,
+      "samples": 154
+    },
+    {
+      "id": "B8",
+      "medianMs": 48.15,
+      "p95Ms": 58.195,
+      "samples": 51
+    },
+    {
+      "id": "B8-ALL",
+      "medianMs": 47.64,
+      "p95Ms": 57.39,
+      "samples": 59
+    },
+    {
+      "id": "B9",
+      "medianMs": 94.64,
+      "p95Ms": 124.51,
+      "samples": 20
+    },
+    {
+      "id": "COPY-128MB",
+      "medianMs": 19.865,
+      "p95Ms": 22.705,
+      "samples": 118
+    },
+    {
+      "id": "PING",
+      "medianMs": 0.075,
+      "p95Ms": 0.22,
+      "samples": 200
+    }
+  ],
+  "targets": {
+    "B1": 1.946,
+    "B2": 1.312,
+    "B3": 10.808,
+    "B4": 12.817,
+    "B5": 1.219,
+    "B6": 8.268,
+    "B7": 1.614,
+    "B8": 4.815,
+    "B9": 9.464
+  },
+  "notes": [
+    "Copying both 4096 x 4096 images into WebAssembly memory alone exceeds the B3 target."
+  ],
+  "ui": [
+    {
+      "id": "photo-128",
+      "medianMs": 225.6,
+      "p95Ms": 253.5,
+      "samples": 5
+    },
+    {
+      "id": "obj-64",
+      "medianMs": 494.2,
+      "p95Ms": 587.6,
+      "samples": 5
+    },
+    {
+      "id": "depth-64",
+      "medianMs": 442.6,
+      "p95Ms": 526.2,
+      "samples": 5
+    },
+    {
+      "id": "guide-tab",
+      "medianMs": 293.133,
+      "p95Ms": 359.492,
+      "samples": 5
+    },
+    {
+      "id": "viewer-tab",
+      "medianMs": 94.009,
+      "p95Ms": 124.211,
+      "samples": 5
+    },
+    {
+      "id": "save",
+      "medianMs": 664.2,
+      "p95Ms": 903.2,
+      "samples": 5
+    },
+    {
+      "id": "ldraw-download",
+      "medianMs": 427.37,
+      "p95Ms": 598.662,
+      "samples": 5
+    },
+    {
+      "id": "pdf-download",
+      "medianMs": 3296.446,
+      "p95Ms": 3621.152,
+      "samples": 5
+    }
+  ]
+}
