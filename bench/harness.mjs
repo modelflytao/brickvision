@@ -22,13 +22,13 @@ export function readOptions() {
 }
 
 /** Serve one checkout's sources through Vite, which Vitest already installs. */
-export async function startServer({ root, cases, listen = false }) {
+export async function startServer({ root, cases, listen = false, plugins = [], include = [] }) {
   const vitest = createRequire(createRequire(path.join(repo, 'package.json')).resolve('vitest/package.json'))
   const entry = path.join(path.dirname(vitest.resolve('vite/package.json')), 'dist/node/index.js')
   const { createServer } = await import(pathToFileURL(entry).href)
   const casesFile = path.join(repo, `bench/cases-${cases}.mjs`)
   const server = await createServer({
-    root: repo, configFile: false, envFile: false, logLevel: 'error', appType: 'mpa',
+    root: repo, configFile: false, envFile: false, logLevel: 'error', appType: 'mpa', plugins,
     cacheDir: path.join(repo, 'output/bench-vite', `${cases}-${path.basename(root)}`),
     resolve: { alias: [
       { find: 'virtual:bench-cases', replacement: casesFile },
@@ -37,7 +37,7 @@ export async function startServer({ root, cases, listen = false }) {
     ] },
     ssr: { noExternal: ['jspdf'] },
     worker: { format: 'es' },
-    optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'zustand', 'zustand/middleware'] },
+    optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'zustand', 'zustand/middleware', ...include] },
     server: {
       hmr: false, ws: false, watch: null, fs: { allow: [repo] }, host: '127.0.0.1', port: 0, middlewareMode: !listen,
       // Cross-origin isolation raises performance.now() resolution to 5 microseconds.
