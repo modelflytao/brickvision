@@ -6,7 +6,7 @@ import { buildPartsListFromLayers, projectLayersToMosaic, validateLayers } from 
 import { generateBuildSteps3D } from '@/lib/lego/step-builder'
 import { exportLayersToLDraw } from '@/lib/export/ldraw'
 import { useProjectStore } from '@/stores/projectStore'
-import { noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
+import { midtoneRgba, noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
 
 const SIZE = 64
 const makeLayers = () => depthToLayers(noiseRgba(1024, 1024, 3), noiseRgba(1024, 1024, 4), 1024, 1024, SIZE, SIZE, 'precise')
@@ -16,6 +16,7 @@ export async function computeCases() {
   const photo = { data: noiseRgba(128, 128, 1), width: 128, height: 128 }
   const small = [noiseRgba(1024, 1024, 3), noiseRgba(1024, 1024, 4)]
   const large = [noiseRgba(4096, 4096, 5), noiseRgba(4096, 4096, 6)]
+  const midtones = midtoneRgba(4096, 4096, 6)
   const obj = sphereObj(100, 100, 0.4)
   const colorId = colors[0].id
   const layers = makeLayers()
@@ -23,6 +24,7 @@ export async function computeCases() {
     { id: 'B1', run: () => matchPixels(photo, colors) },
     { id: 'B2', run: () => depthToLayers(...small, 1024, 1024, SIZE, SIZE, 'precise') },
     { id: 'B3', run: () => depthToLayers(...large, 4096, 4096, SIZE, SIZE, 'precise') },
+    { id: 'B3-FULL', run: () => depthToLayers(large[0], midtones, 4096, 4096, SIZE, SIZE, 'precise') },
     { id: 'B4', run: () => voxelizeObjModel(obj, SIZE, SIZE, SIZE, colorId) },
     { id: 'B9', run: () => new TextEncoder().encode(exportLayersToLDraw(layers, 'bench')) },
   ]

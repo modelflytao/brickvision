@@ -12,7 +12,7 @@ self.onmessage = async ({ data }) => {
       results.push(await sample(copyFloorCase()))
       self.postMessage({ results })
     } else if (data === 'prepare-transfer') {
-      transferSource ??= createTransferSource()
+      transferSource ??= await createTransferSource()
       pending = transferSource()
       self.postMessage('ready')
     } else if (data === 'transfer') {

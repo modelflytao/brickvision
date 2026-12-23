@@ -1,7 +1,8 @@
 import { runKernelJob } from '@/lib/compute/compute-client'
-import { validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
+import { integerWithin, validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
+import { packPalette } from '@/lib/compute/palette'
+import type { KernelJob } from '@/lib/compute/protocol'
 import { inspectGrid, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
-import { readLayers } from '@/lib/project'
 import { getColorById } from './colors'
 
 interface VoxelJobOptions {
@@ -30,17 +31,28 @@ type DepthJob = Extract<VoxelJob, { type: 'depth' }>
 const CANCEL_MESSAGE = '生成已取消'
 const TIMEOUT_MESSAGE = '3D 计算超时，请降低尺寸或简化模型'
 
-const inspected = (grid: VoxelGrid): VoxelResult => ({ grid, summary: inspectGrid(grid, { allowHoles: true }) })
+async function run(job: KernelJob, transfer: Transferable[], options: VoxelWorkerOptions): Promise<VoxelResult> {
+  const { grid } = await runKernelJob(job, transfer, { ...options, cancelMessage: CANCEL_MESSAGE, timeoutMessage: TIMEOUT_MESSAGE })
+  return { grid, summary: inspectGrid(grid, { allowHoles: true }) }
+}
 
-async function generateFromObj({ content, width, height, maxLayers, colorId = 1 }: ObjJob, options: VoxelWorkerOptions): Promise<VoxelResult> {
+function generateFromObj({ content, width, height, maxLayers, colorId = 1 }: ObjJob, options: VoxelWorkerOptions): Promise<VoxelResult> {
   validateSize(width, height, maxLayers)
   if (!getColorById(colorId)) throw new Error('无效 LEGO 颜色')
   if (content.length === 0 || content.length > VOXEL_LIMITS.objBytes) throw new Error('OBJ 文件为空或超过 8 MB')
-  const { grid } = await runKernelJob(
-    { kind: 'obj', content, width, depth: height, maxLayers, colorId }, [],
-    { ...options, cancelMessage: CANCEL_MESSAGE, timeoutMessage: TIMEOUT_MESSAGE },
-  )
-  return inspected(grid)
+  return run({ kind: 'obj', content, width, depth: height, maxLayers, colorId }, [], options)
+}
+
+function generateFromDepth({ rgbData, depthData, imageWidth, imageHeight, width, height, maxLayers, colorMode }: DepthJob, options: VoxelWorkerOptions): Promise<VoxelResult> {
+  integerWithin(imageWidth, 8192, '原图宽度')
+  integerWithin(imageHeight, 8192, '原图高度')
+  if (imageWidth * imageHeight > 16_777_216) throw new Error('输入图片不能超过 1600 万像素')
+  if (rgbData.length !== imageWidth * imageHeight * 4 || depthData.length !== rgbData.length) throw new Error('RGB 图与深度图必须具有相同尺寸和完整 RGBA 数据')
+  validateSize(width, height, maxLayers)
+  // Transfer copies, preserving the caller's images.
+  const rgb = new Uint8Array(rgbData), depth = new Uint8Array(depthData)
+  const { ids, rgb: paletteRgb } = packPalette(colorMode)
+  return run({ kind: 'depth', rgb, depth, imageWidth, imageHeight, width, height, maxLayers, ids, paletteRgb }, [rgb.buffer, depth.buffer], options)
 }
 
 export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOptions = {}): Promise<VoxelResult> {
@@ -48,52 +60,5 @@ export async function generateVoxelAsync(job: VoxelJob, options: VoxelWorkerOpti
   const { timeoutMs = 30_000 } = options
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 120_000) throw new Error('无效计算超时')
   if (typeof Worker === 'undefined') throw new Error('浏览器不支持 Web Worker，无法生成 3D 模型')
-  return job.type === 'obj' ? generateFromObj(job, options) : generateFromDepth(job, options, timeoutMs)
-}
-
-function generateFromDepth(job: DepthJob, options: VoxelWorkerOptions, timeoutMs: number): Promise<VoxelResult> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./voxel.worker.ts', import.meta.url), { type: 'module' })
-    let settled = false
-    const cleanup = () => {
-      clearTimeout(timer)
-      options.signal?.removeEventListener('abort', onAbort)
-      worker.onmessage = null
-      worker.onerror = null
-      worker.onmessageerror = null
-      worker.terminate()
-    }
-    const fail = (error: Error) => {
-      if (settled) return
-      settled = true
-      cleanup()
-      reject(error)
-    }
-    const onAbort = () => fail(new DOMException(CANCEL_MESSAGE, 'AbortError'))
-    const timer = setTimeout(() => fail(new Error(TIMEOUT_MESSAGE)), timeoutMs)
-    options.signal?.addEventListener('abort', onAbort, { once: true })
-    worker.onmessage = (event: MessageEvent<unknown>) => {
-      if (settled) return
-      const message = event.data
-      if (typeof message !== 'object' || message === null || !('type' in message)) { fail(new Error('Worker 返回格式无效')); return }
-      if (message.type === 'progress' && 'progress' in message && typeof message.progress === 'number' && Number.isFinite(message.progress)) {
-        options.onProgress?.(Math.max(0, Math.min(100, message.progress)))
-      } else if (message.type === 'complete' && 'layers' in message) {
-        try {
-          const result = inspected(readLayers(message.layers))
-          settled = true
-          cleanup()
-          resolve(result)
-        } catch (error) { fail(error instanceof Error ? error : new Error('生成数据无效')) }
-      } else if (message.type === 'error' && 'error' in message && typeof message.error === 'string') {
-        fail(new Error(message.error))
-      } else fail(new Error('Worker 返回格式无效'))
-    }
-    worker.onerror = event => fail(new Error(event.message || '3D Worker 执行失败'))
-    worker.onmessageerror = () => fail(new Error('无法读取 3D Worker 数据'))
-    try {
-      const rgbData = job.rgbData.slice(), depthData = job.depthData.slice()
-      worker.postMessage({ ...job, rgbData, depthData }, [rgbData.buffer, depthData.buffer])
-    } catch (error) { fail(error instanceof Error ? error : new Error('无法启动 3D 计算')) }
-  })
+  return job.type === 'obj' ? generateFromObj(job, options) : generateFromDepth(job, options)
 }

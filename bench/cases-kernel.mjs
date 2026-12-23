@@ -3,14 +3,12 @@ import kernelUrl from '@/wasm/brickvision_bg.wasm?url'
 import { initSync } from '@/wasm/brickvision'
 import { executeJob } from '@/lib/compute/execute-job'
 import { packPalette } from '@/lib/compute/palette'
-import { gridFromLayers, inspectGrid, isVoxelGrid } from '@/lib/compute/voxel-grid'
-import { depthToLayers } from '@/lib/lego/voxelizer'
+import { inspectGrid, isVoxelGrid } from '@/lib/compute/voxel-grid'
 import { partsFromSummary } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
-import { noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
+import { midtoneRgba, noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
 
 const SIZE = 64
-const makeGrid = () => gridFromLayers(depthToLayers(noiseRgba(1024, 1024, 3), noiseRgba(1024, 1024, 4), 1024, 1024, SIZE, SIZE, 'precise'))
 
 async function compileKernel() {
   if (typeof window === 'undefined' && typeof process !== 'undefined') {
@@ -20,21 +18,40 @@ async function compileKernel() {
   return WebAssembly.compile(await (await fetch(kernelUrl, { cache: 'no-store' })).arrayBuffer())
 }
 
+const run = job => executeJob(job, () => {})
+const image = (size, seed) => new Uint8Array(noiseRgba(size, size, seed).buffer)
+
+function depthJob(rgb, depth, imageSize) {
+  const { ids, rgb: paletteRgb } = packPalette('precise')
+  return { kind: 'depth', rgb, depth, imageWidth: imageSize, imageHeight: imageSize, width: SIZE, height: SIZE, maxLayers: SIZE, ids, paletteRgb }
+}
+
+/** The same design as in cases-legacy.mjs. */
+async function makeGrid() {
+  initSync({ module: await compileKernel() })
+  return run(depthJob(image(1024, 3), image(1024, 4), 1024)).grid
+}
+
 export async function computeCases() {
   initSync({ module: await compileKernel() })
   const palette = packPalette('precise')
+  const small = depthJob(image(1024, 3), image(1024, 4), 1024)
+  const large = depthJob(image(4096, 5), image(4096, 6), 4096)
+  const full = { ...large, depth: new Uint8Array(midtoneRgba(4096, 4096, 6).buffer) }
   const photo = new Uint8Array(noiseRgba(128, 128, 1).buffer)
   const obj = sphereObj(100, 100, 0.4)
-  const run = job => executeJob(job, () => {})
   return [
     { id: 'B1', run: () => run({ kind: 'match', rgba: photo, width: 128, height: 128, ...palette }) },
+    { id: 'B2', run: () => run(small) },
+    { id: 'B3', run: () => run(large) },
+    { id: 'B3-FULL', run: () => run(full) },
     { id: 'B4', run: () => run({ kind: 'obj', content: obj, width: SIZE, depth: SIZE, maxLayers: SIZE, colorId: palette.ids[0] }) },
   ]
 }
 
 /** Worker side of B5: returns a fresh message and its transfer list. */
-export function createTransferSource() {
-  const grid = makeGrid()
+export async function createTransferSource() {
+  const grid = await makeGrid()
   return () => {
     const cells = grid.cells.slice()
     return { message: { ...grid, cells }, transfer: [cells.buffer] }
@@ -42,7 +59,7 @@ export function createTransferSource() {
 }
 
 export async function mainCases() {
-  const grid = makeGrid()
+  const grid = await makeGrid()
   const store = useProjectStore.getState()
   store.setCurrentProject({
     id: 'bench', name: 'bench', originalImage: '', sourceType: 'obj', width: 1, height: 1, colorMode: 'precise',

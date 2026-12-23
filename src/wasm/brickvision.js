@@ -1,6 +1,54 @@
 /* @ts-self-types="./brickvision.d.ts" */
 
 /**
+ * The depth range of an image pair, collected piece by piece so that large images never have
+ * to fit into kernel memory.
+ */
+export class DepthRange {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        DepthRangeFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_depthrange_free(ptr, 0);
+    }
+    constructor() {
+        const ret = wasm.depthrange_new();
+        this.__wbg_ptr = ret;
+        DepthRangeFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Returns true once further pixels cannot change the range.
+     * @param {Uint8Array | number[]} rgb
+     * @param {Uint8Array | number[]} depth
+     * @returns {boolean}
+     */
+    scan(rgb, depth) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArray8ToWasm0(rgb, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArray8ToWasm0(depth, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.depthrange_scan(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
+    }
+}
+if (Symbol.dispose) DepthRange.prototype[Symbol.dispose] = DepthRange.prototype.free;
+
+/**
  * A voxel grid handed to JavaScript. `take_cells` moves the cells out, so call it once.
  */
 export class KernelGrid {
@@ -52,6 +100,47 @@ export class KernelGrid {
     }
 }
 if (Symbol.dispose) KernelGrid.prototype[Symbol.dispose] = KernelGrid.prototype.free;
+
+/**
+ * @param {Uint8Array | number[]} rgb
+ * @param {Uint8Array | number[]} depth
+ * @param {number} width
+ * @param {number} rows
+ * @param {number} layers
+ * @param {DepthRange} range
+ * @param {Int32Array | number[]} ids
+ * @param {Uint8Array | number[]} palette_rgb
+ * @param {Function} progress
+ * @returns {KernelGrid}
+ */
+export function depth_to_voxels(rgb, depth, width, rows, layers, range, ids, palette_rgb, progress) {
+    _assertClass(range, DepthRange);
+    const val5 = +width;
+    const val6 = +rows;
+    const val7 = +layers;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    try {
+        ptr0 = passArray8ToWasm0(rgb, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray8ToWasm0(depth, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArray32ToWasm0(ids, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passArray8ToWasm0(palette_rgb, wasm.__wbindgen_malloc);
+        len3 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.depth_to_voxels(ptr0, len0, ptr1, len1, val5, val6, val7, range.__wbg_ptr, ptr2, len2, ptr3, len3, progress);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return KernelGrid.__wrap(ret[0]);
+}
 
 /**
  * @param {Uint8Array | number[]} rgba
@@ -140,6 +229,9 @@ function __wbg_get_imports() {
     };
 }
 
+const DepthRangeFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_depthrange_free(ptr, 1));
 const KernelGridFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_kernelgrid_free(ptr, 1));
@@ -148,6 +240,12 @@ function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();
     wasm.__wbindgen_externrefs.set(idx, obj);
     return idx;
+}
+
+function _assertClass(instance, klass) {
+    if (!(instance instanceof klass)) {
+        throw new Error(`expected instance of ${klass.name}`);
+    }
 }
 
 function getArrayI32FromWasm0(ptr, len) {

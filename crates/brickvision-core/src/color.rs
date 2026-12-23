@@ -188,6 +188,17 @@ impl Palette {
         }
     }
 
+    /// The closest palette id of every color.
+    pub fn closest(&self, colors: &[[u8; 3]]) -> Vec<i32> {
+        let mut ids = Vec::with_capacity(colors.len());
+        let mut batch = [[0; 3]; BATCH];
+        for chunk in colors.chunks(BATCH) {
+            batch[..chunk.len()].copy_from_slice(chunk);
+            self.nearest(&batch, &mut ids, chunk.len());
+        }
+        ids
+    }
+
     fn exact_nearest(&self, [r, g, b]: [u8; 3]) -> usize {
         let lab = exact_lab(r, g, b);
         let mut best = (f64::INFINITY, 0);

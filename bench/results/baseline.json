@@ -28,6 +28,12 @@
       "samples": 23
     },
     {
+      "id": "B3-FULL",
+      "medianMs": 107.45,
+      "p95Ms": 120.915,
+      "samples": 21
+    },
+    {
       "id": "B4",
       "medianMs": 128.17,
       "p95Ms": 198.475,

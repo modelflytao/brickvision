@@ -68,3 +68,10 @@ export const lPrismObj = [
     return `f ${b} ${a} ${a + 6} ${b + 6}`
   }),
 ].join('\n')
+
+/** Noise that never reaches the darkest or brightest depth, so a range scan has to visit every pixel. */
+export function midtoneRgba(width, height, seed) {
+  const data = noiseRgba(width, height, seed)
+  for (let index = 0; index < data.length; index += 4) data[index] = Math.min(250, Math.max(5, data[index]))
+  return data
+}

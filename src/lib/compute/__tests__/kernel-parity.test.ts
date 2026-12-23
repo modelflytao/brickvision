@@ -21,6 +21,13 @@ describe('Rust kernel', () => {
     expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
   }, 30_000)
 
+  it('matches every golden depth map', async () => {
+    const filter = (name: string) => name.startsWith('depth/')
+    const pinned = expected(filter)
+    expect(Object.keys(pinned)).toHaveLength(10)
+    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
+  }, 30_000)
+
   it('matches every golden OBJ model', async () => {
     const filter = (name: string) => name.startsWith('obj/')
     const pinned = expected(filter)

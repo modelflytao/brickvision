@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ControlledWorker } from '@/test/controlled-worker'
+import { packPalette } from '@/lib/compute/palette'
 import { generateVoxelAsync } from '../voxel-worker-bridge'
 
 vi.mock('@/lib/compute/kernel', () => ({ loadKernel: () => Promise.resolve(new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0))) }))
@@ -68,5 +69,35 @@ describe('voxel worker lifecycle', () => {
   ])('rejects invalid OBJ jobs before starting a worker (%#)', async (change, message) => {
     await expect(generateVoxelAsync({ ...job, ...change })).rejects.toThrow(message)
     expect(ControlledWorker.instances).toHaveLength(0)
+  })
+
+  describe('depth maps', () => {
+    const pixels = (count: number) => new Uint8ClampedArray(count * 4).fill(200)
+    const depthJob = { type: 'depth' as const, rgbData: pixels(6), depthData: pixels(6), imageWidth: 3, imageHeight: 2, width: 4, height: 5, maxLayers: 6, colorMode: 'precise' as const }
+
+    it('transfers copies and keeps the caller images', async () => {
+      const pending = generateVoxelAsync(depthJob)
+      const [message, transfer] = ControlledWorker.last.postMessage.mock.calls[0]
+      const { ids, rgb: paletteRgb } = packPalette('precise')
+      expect(message).toEqual({ type: 'job', job: { kind: 'depth', rgb: new Uint8Array(depthJob.rgbData), depth: new Uint8Array(depthJob.depthData), imageWidth: 3, imageHeight: 2, width: 4, height: 5, maxLayers: 6, ids, paletteRgb } })
+      expect(transfer).toEqual([message.job.rgb.buffer, message.job.depth.buffer])
+      expect(message.job.rgb.buffer).not.toBe(depthJob.rgbData.buffer)
+      const grid = { width: 1, depth: 1, layers: 1, cells: Int32Array.of(1) }
+      ControlledWorker.last.complete(grid)
+      await expect(pending).resolves.toMatchObject({ grid })
+    })
+
+    it.each([
+      [{ imageWidth: 0 }, '原图宽度必须是 1–8192 的整数'],
+      [{ imageHeight: 8193 }, '原图高度必须是 1–8192 的整数'],
+      [{ imageWidth: 8192, imageHeight: 8192 }, '输入图片不能超过 1600 万像素'],
+      [{ depthData: pixels(5) }, 'RGB 图与深度图必须具有相同尺寸和完整 RGBA 数据'],
+      [{ rgbData: pixels(7), depthData: pixels(7) }, 'RGB 图与深度图必须具有相同尺寸和完整 RGBA 数据'],
+      [{ width: 129 }, '宽度必须是 1–128 的整数'],
+      [{ width: 128, height: 128, maxLayers: 17 }, '体素网格不能超过 262144 格'],
+    ])('rejects invalid jobs before starting a worker (%#)', async (change, message) => {
+      await expect(generateVoxelAsync({ ...depthJob, ...change })).rejects.toThrow(message)
+      expect(ControlledWorker.instances).toHaveLength(0)
+    })
   })
 })

@@ -10,6 +10,10 @@ const run = job => executeJob(job, () => {}).grid
 
 export const kernelAdapter = {
   match: (data, width, height, mode) => run({ kind: 'match', rgba: bytes(data), width, height, ...packPalette(mode) }),
+  depth: (rgb, depth, imageWidth, imageHeight, { width, height, layers, mode }) => {
+    const { ids, rgb: paletteRgb } = packPalette(mode)
+    return run({ kind: 'depth', rgb: bytes(rgb), depth: bytes(depth), imageWidth, imageHeight, width, height, maxLayers: layers, ids, paletteRgb })
+  },
   obj: (content, width, depth, maxLayers, colorId) => run({ kind: 'obj', content, width, depth, maxLayers, colorId }),
   csv: layers => buildPartsCsv(getDesignParts(inspectGrid(gridFromLayers(layers), { allowHoles: true }))),
 }

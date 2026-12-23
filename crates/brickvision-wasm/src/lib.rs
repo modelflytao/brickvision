@@ -80,3 +80,48 @@ pub fn obj_to_voxels(
     .map(KernelGrid::from)
     .map_err(code)
 }
+
+/// The depth range of an image pair, collected piece by piece so that large images never have
+/// to fit into kernel memory.
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct DepthRange(brickvision_core::DepthRange);
+
+#[wasm_bindgen]
+impl DepthRange {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns true once further pixels cannot change the range.
+    pub fn scan(&mut self, rgb: &[u8], depth: &[u8]) -> Result<bool, JsValue> {
+        self.0.scan(rgb, depth).map_err(code)
+    }
+}
+
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn depth_to_voxels(
+    rgb: &[u8],
+    depth: &[u8],
+    width: usize,
+    rows: usize,
+    layers: usize,
+    range: &DepthRange,
+    ids: &[i32],
+    palette_rgb: &[u8],
+    progress: &Function,
+) -> Result<KernelGrid, JsValue> {
+    let palette = Palette::new(ids, palette_rgb).map_err(code)?;
+    brickvision_core::depth_to_voxels(
+        rgb,
+        depth,
+        [width, rows, layers],
+        range.0,
+        &palette,
+        &mut reporter(progress),
+    )
+    .map(KernelGrid::from)
+    .map_err(code)
+}
