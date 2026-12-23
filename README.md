@@ -11,13 +11,15 @@ npm ci
 npm run dev
 ```
 
-　　默认地址为 `http://localhost:3000`，开发命令显式使用 Webpack。Windows 可运行 `start.bat`，脚本在服务就绪后打开浏览器，日志保存在 `output/`。端口被占用时不会接管其他服务。
+　　默认开发命令使用 Webpack。Windows 双击 `start.bat`，服务就绪后自动打开 `http://127.0.0.1:3000`。脚本复用本项目同模式的健康服务；其他程序占用端口或运行模式不符时提示错误，不停止现有服务。浏览器存储按地址隔离，请沿用原地址访问已保存项目。
 
 ```powershell
-powershell -NoProfile -File scripts/start-dev.ps1 -NoBrowser -Port 3001
-npm run build
-npm start
+.\start.bat -NoBrowser -Port 3001
+.\start.bat -Production
+.\start.bat -Production -Rebuild -Port 3001
 ```
+
+　　`-NoBrowser` 禁止自动打开浏览器，`-Port` 指定端口。启动新生产服务时，首次运行或源码、配置、资源发生变化会自动构建；复用运行中的服务不会重新构建。`-Rebuild` 强制重新构建，需先停止现有服务。依赖缺失时先执行 `npm ci`。日志按端口和时间保存在 `output/server-*.log`；启动超时会清理本次创建的服务进程。双击启动失败时窗口保留错误提示。
 
 ## 使用与保存
 
@@ -66,6 +68,7 @@ npm start
 
 ```powershell
 npm run lint
+node --test tests/startup/launcher.test.mjs
 npm run typecheck
 npm test
 npm run test:coverage
