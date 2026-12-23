@@ -1,0 +1,362 @@
+{
+  "match/noise-128/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "7584a10865ac70eef8f4f1038db1ef999caaa1a25754a808aea5a243f588cf80"
+  },
+  "match/noise-64x16/common": {
+    "width": 64,
+    "depth": 16,
+    "layers": 1,
+    "sha256": "997ae8deba0b008cf191636c7268c5831e4bbe9c21952d93ca09eb01c5cb3f2e"
+  },
+  "match/lattice/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "5597bc8bc88be826b0a0f95a1d8d5e51feecadd33fa63bb5ea0030d02ae45c2d"
+  },
+  "match/alpha-0/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "078ec0687d2b8651555399b0ebf653be5b1a989a19719b03bf2949b78af4a626"
+  },
+  "match/alpha-1/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "c104925845577bbca89ca2d7b134e6f68e3d9bac25599da22966d79892f6bc2b"
+  },
+  "match/alpha-2/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "ac7cf86e10eb3f980aa15d9921f6e11982fb0734165f5ea6d283b87fd68ae918"
+  },
+  "match/alpha-3/common": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "457420e76dca640652e6446ef9e7b08022974cc94473cde0497e44ed53f4fb0a"
+  },
+  "depth/noise-256/common": {
+    "width": 64,
+    "depth": 64,
+    "layers": 64,
+    "sha256": "70cab37c54bbc92e919316652f8aa03899291fea747d4c757a5eec26f7548ebd"
+  },
+  "depth/sparse-300x200/common": {
+    "width": 48,
+    "depth": 32,
+    "layers": 20,
+    "sha256": "8c65039acbe65855c7bc099056a1c74ab04a93e5afa08dbbb1203f1e46ac0c87"
+  },
+  "depth/upscaled/common": {
+    "width": 31,
+    "depth": 17,
+    "layers": 9,
+    "sha256": "bba50b321e8ed8a8dd44740130a23f5d3c984f7c06258835d5569e0861970a57"
+  },
+  "depth/constant/common": {
+    "width": 40,
+    "depth": 30,
+    "layers": 5,
+    "sha256": "acc7a90b6291e779a1f3af732e8bb2c1420d0678c34cee6e83a2f2cefb43bbaf"
+  },
+  "match/noise-128/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "63b84bafb022a98e6e5c0ec04394f2a2dc29fbe0ad2e060adc39669eab804839"
+  },
+  "match/noise-64x16/precise": {
+    "width": 64,
+    "depth": 16,
+    "layers": 1,
+    "sha256": "7af31ed666ac188c7df89366c3b5046ecd8c1e8bd06e0a8600f53ef481501485"
+  },
+  "match/lattice/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "5f8ef2be1cafd54ffe34fa62ae5ee6555a33538c66cedec39b35455458f78675"
+  },
+  "match/alpha-0/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "3d50620b3090b10b75f546ea03942a839fd60bec0b707659e9874fe9be280318"
+  },
+  "match/alpha-1/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "0c556a6b506d3f0fe57726f5035e1e225df66fd3dab524217292f78ebe7de92e"
+  },
+  "match/alpha-2/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "a5ed2885afbb96f4ee02c07e808f82b4a674470220539550365fd1ed0294c8c0"
+  },
+  "match/alpha-3/precise": {
+    "width": 128,
+    "depth": 128,
+    "layers": 1,
+    "sha256": "2d28f421e12ec1b5bf0ab65a003394a3581dc280ac48e147a9b5616103a2b803"
+  },
+  "depth/noise-256/precise": {
+    "width": 64,
+    "depth": 64,
+    "layers": 64,
+    "sha256": "d947f7b5b24387ceb3af977385237ef29f542f823d6cdd2ddaeada352af90743"
+  },
+  "depth/sparse-300x200/precise": {
+    "width": 48,
+    "depth": 32,
+    "layers": 20,
+    "sha256": "d8ec787996a617c14d06c389439ea5ffd75c90b6029e48bb481b2c3874a65064"
+  },
+  "depth/upscaled/precise": {
+    "width": 31,
+    "depth": 17,
+    "layers": 9,
+    "sha256": "3d4df16fe93767ccd7ac568b1edd2197efd39818ee5354b6b260f17dd30fe2ef"
+  },
+  "depth/constant/precise": {
+    "width": 40,
+    "depth": 30,
+    "layers": 5,
+    "sha256": "a64701237799baf218be75ce7e9555a92f6ec27457403d03aa602279939d0b87"
+  },
+  "depth/all-empty": {
+    "error": "深度图没有有效深度：0 和透明像素均为空"
+  },
+  "depth/unsampled": {
+    "error": "当前采样尺寸没有有效深度，请增大尺寸或调整深度图"
+  },
+  "obj/cube": {
+    "width": 4,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "2d29cd52936bf6f59322941131ca5c81656e88335cf672fd931271b6be767416"
+  },
+  "obj/cube-one-cell": {
+    "width": 1,
+    "depth": 1,
+    "layers": 1,
+    "sha256": "67abdd721024f0ff4e0b3f4c2fc13bc5bad42d0b7851d456d88d203d15aaa450"
+  },
+  "obj/cube-large": {
+    "width": 26,
+    "depth": 26,
+    "layers": 64,
+    "sha256": "ffa3d254906cd5604d5c28a6f985564595574c3f33f9c0814c7c1dfce90ba8dd"
+  },
+  "obj/rectangular": {
+    "width": 8,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "ed626bfa88852efadfa74300d80dd7e3484271fa007b34076b1b81ec4fac0129"
+  },
+  "obj/l-prism": {
+    "width": 13,
+    "depth": 13,
+    "layers": 17,
+    "sha256": "0eb11d3d84ed8d0c137789b86f66fb9efe6fafad4b6aed21da3eb9a8f0e4e489"
+  },
+  "obj/thin": {
+    "width": 1,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "34a6fc67125de2a37b2cad81161765866aff5a56dd2e55bf029cc87d2e2a2cde"
+  },
+  "obj/sphere": {
+    "width": 26,
+    "depth": 26,
+    "layers": 64,
+    "sha256": "30f7c086848a9b0917265b915e90abe0e8a67550f42385e204e72de72e27d47f"
+  },
+  "obj/sphere-stretched": {
+    "width": 64,
+    "depth": 64,
+    "layers": 64,
+    "sha256": "34728ca268ff5cd640b80b54a8d902a3b25b6604070415c901ba021b85a235f9"
+  },
+  "obj/sphere-coarse": {
+    "width": 15,
+    "depth": 16,
+    "layers": 29,
+    "sha256": "a596ba7e7b4c6d997f886857589358c5c5e4dfaa557cbccd67feb13aa0972f99"
+  },
+  "obj/messy-text": {
+    "width": 5,
+    "depth": 5,
+    "layers": 12,
+    "sha256": "fd436f783248c6b8938cfeb292d447bea0f3b8540e4a6f3d76f339f758c15158"
+  },
+  "obj/homogeneous": {
+    "width": 4,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "2d29cd52936bf6f59322941131ca5c81656e88335cf672fd931271b6be767416"
+  },
+  "obj/negative-indices": {
+    "width": 4,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "2d29cd52936bf6f59322941131ca5c81656e88335cf672fd931271b6be767416"
+  },
+  "obj/unused-vertex": {
+    "width": 4,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "2d29cd52936bf6f59322941131ca5c81656e88335cf672fd931271b6be767416"
+  },
+  "obj/separate-vertices": {
+    "width": 4,
+    "depth": 4,
+    "layers": 9,
+    "sha256": "6b063b829ef2cabb1a29a71de9392efe97da5de49ce48705b5845dee5dde8caa"
+  },
+  "obj/reversed-faces": {
+    "width": 4,
+    "depth": 4,
+    "layers": 10,
+    "sha256": "2d29cd52936bf6f59322941131ca5c81656e88335cf672fd931271b6be767416"
+  },
+  "obj-invalid/comment-only": {
+    "error": "OBJ 必须包含顶点和面"
+  },
+  "obj-invalid/vertices-only": {
+    "error": "OBJ 必须包含顶点和面"
+  },
+  "obj-invalid/short-vertex": {
+    "error": "OBJ 顶点格式无效"
+  },
+  "obj-invalid/long-vertex": {
+    "error": "OBJ 顶点格式无效"
+  },
+  "obj-invalid/nan-vertex": {
+    "error": "OBJ 顶点必须是有限坐标"
+  },
+  "obj-invalid/infinite-vertex": {
+    "error": "OBJ 顶点必须是有限坐标"
+  },
+  "obj-invalid/huge-vertex": {
+    "error": "OBJ 顶点必须是有限坐标"
+  },
+  "obj-invalid/zero-weight": {
+    "error": "OBJ 齐次坐标无效"
+  },
+  "obj-invalid/bad-weight": {
+    "error": "OBJ 齐次坐标无效"
+  },
+  "obj-invalid/two-corner-face": {
+    "error": "OBJ 每个面须包含 3–256 个顶点"
+  },
+  "obj-invalid/zero-index": {
+    "error": "OBJ 顶点索引无效"
+  },
+  "obj-invalid/word-index": {
+    "error": "OBJ 顶点索引无效"
+  },
+  "obj-invalid/unsafe-index": {
+    "error": "OBJ 顶点索引无效"
+  },
+  "obj-invalid/negative-out-of-range": {
+    "error": "OBJ 顶点索引越界"
+  },
+  "obj-invalid/positive-out-of-range": {
+    "error": "OBJ 顶点索引越界"
+  },
+  "obj-invalid/repeated-corner": {
+    "error": "OBJ 面含重复顶点"
+  },
+  "obj-invalid/zero-extent-face": {
+    "error": "OBJ 面退化"
+  },
+  "obj-invalid/nonplanar": {
+    "error": "OBJ 多边形必须共面"
+  },
+  "obj-invalid/degenerate": {
+    "error": "OBJ 面退化或自相交"
+  },
+  "obj-invalid/self-intersecting": {
+    "error": "OBJ 多边形自相交"
+  },
+  "obj-invalid/open": {
+    "error": "OBJ 必须是封闭且面方向一致的流形实体"
+  },
+  "obj-invalid/inconsistent-direction": {
+    "error": "OBJ 必须是封闭且面方向一致的流形实体"
+  },
+  "obj-invalid/flat-closed": {
+    "error": "OBJ 实体体积为零或无效"
+  },
+  "obj-invalid/duplicate-edge": {
+    "error": "OBJ 多边形无法三角化，请检查重复边或共线顶点"
+  },
+  "ldraw/2d-legacy-colors": {
+    "sha256": "abf32e23f58212643cee08087004b3b01f11d4d85b6dc0128eb3197a3208e9cf"
+  },
+  "csv/2d-legacy-colors": {
+    "sha256": "2b66a22035037f185cf89fb51ae696fc0baf3af915e2c810f87059d49dfc0f04"
+  },
+  "pdf/2d-legacy-colors/7": {
+    "sha256": "2078970a9a5701bce26b9a3c3f30f8fddedaf6b6a706ebdfc912929b3bcff0b4"
+  },
+  "pdf/2d-legacy-colors/256": {
+    "sha256": "76e80bf9863d50fefe93e23e3099981ee83b91a346b1a604d75ef468ab6d4b70"
+  },
+  "ldraw/2d-32x32": {
+    "sha256": "6cead0f0dc405203719dcfcaf02a56c489a04373533403be51886c6de57acacf"
+  },
+  "csv/2d-32x32": {
+    "sha256": "1354803841af9eb65a197c470062ef248206bc1717e2a1ea9ee77281ced707b9"
+  },
+  "pdf/2d-32x32/7": {
+    "sha256": "7c9d245bf93002fb0d59c3022545b1963b3ea8bd32a4157812c7ba1c5df84720"
+  },
+  "pdf/2d-32x32/256": {
+    "sha256": "946088aa263257670f4c004e42edef7753ca6426342f154cd22a59a6e6902e6b"
+  },
+  "ldraw/3d-16x16x4-holes": {
+    "sha256": "99f9867393b8100a6ad5673d0b0ce9b3e6209cea45b0f388ab07d507687cff37"
+  },
+  "csv/3d-16x16x4-holes": {
+    "sha256": "9885a6b518a8d4aa77d79bfe9c9c4cf26772b6d4a89815acdba2aadebaeb8daf"
+  },
+  "pdf/3d-16x16x4-holes/7": {
+    "sha256": "fc7954aef945727da6bf2322bc1034934ae36819f263fde4aaab6b13b2f7fe3e"
+  },
+  "pdf/3d-16x16x4-holes/256": {
+    "sha256": "f0681ec152e8103db52a39f579307d5e0cc5b3b85dfd49c6c6f0b549a276223f"
+  },
+  "ldraw/3d-one-layer-holes": {
+    "sha256": "7e92de7e7ed3ae39559dfc521809119645932ec12a3c90cccf158ef7ea16554e"
+  },
+  "csv/3d-one-layer-holes": {
+    "sha256": "04fc4bb73d1686876bbeaaee8c446484d481960fa35415ae756275c998a3cda9"
+  },
+  "pdf/3d-one-layer-holes/7": {
+    "sha256": "a4d0f6e83c735fea7c84f11cf8e5f8032f84ac1a931d5afca43b259a92930dd2"
+  },
+  "pdf/3d-one-layer-holes/256": {
+    "sha256": "95629661e3f56c964a24a8026b3ad0fadb5ced1e0465d89a2d9b127ab73da5fc"
+  },
+  "ldraw/3d-empty-middle-layer": {
+    "sha256": "54d209272f2705643f4d98179152d62ec9acdacb4c5b3e00421d60b0c5e15afc"
+  },
+  "csv/3d-empty-middle-layer": {
+    "sha256": "3ca4042b4595c8d9112a00ce274b7ccb05774239355f243f4b1f68e8bd1b79b1"
+  },
+  "pdf/3d-empty-middle-layer/7": {
+    "sha256": "199adaa9f9cca64e11e386a955769cb052e386d42256ebbea8daa91403e94a46"
+  },
+  "pdf/3d-empty-middle-layer/256": {
+    "sha256": "0577c7db2d395ee1935dfd7825ff9dfa4d311e0fa78c64889a1ec2d78ee7ddf5"
+  }
+}

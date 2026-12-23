@@ -33,7 +33,9 @@ export async function startServer({ root, cases, listen = false }) {
     resolve: { alias: [
       { find: 'virtual:bench-cases', replacement: casesFile },
       { find: /^@\//, replacement: `${path.join(root, 'src').replaceAll('\\', '/')}/` },
+      { find: /^jspdf$/, replacement: path.join(repo, 'node_modules/jspdf/dist/jspdf.es.js') },
     ] },
+    ssr: { noExternal: ['jspdf'] },
     worker: { format: 'es' },
     optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'zustand', 'zustand/middleware'] },
     server: {
