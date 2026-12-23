@@ -1,4 +1,4 @@
-import test from 'node:test'
+import nodeTest from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, copyFile, writeFile, readFile, access } from 'node:fs/promises'
 import path from 'node:path'
@@ -6,6 +6,8 @@ import net from 'node:net'
 import http from 'node:http'
 import { spawn } from 'node:child_process'
 
+// start.bat and start-dev.ps1 only exist for Windows.
+const test = process.platform === 'win32' ? nodeTest : nodeTest.skip
 const repo = path.resolve(import.meta.dirname, '../..')
 const workspace = path.join(repo, 'output/startup-tests')
 await mkdir(workspace, { recursive: true })
