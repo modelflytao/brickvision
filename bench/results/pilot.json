@@ -1,0 +1,133 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "oldCommit": "46f5342",
+  "newCommit": "f17e266",
+  "method": "Three alternating rounds; each value is the median of the round medians. Times include copying data into and out of the kernel.",
+  "cases": [
+    {
+      "id": "B1",
+      "oldMs": 19.625,
+      "newMs": 2.405,
+      "speedup": 8.16,
+      "targetMs": 1.962,
+      "met": false,
+      "oldRounds": [
+        19.94,
+        19.525,
+        19.625
+      ],
+      "newRounds": [
+        2.39,
+        2.44,
+        2.405
+      ]
+    },
+    {
+      "id": "B4",
+      "oldMs": 128.815,
+      "newMs": 12.705,
+      "speedup": 10.14,
+      "targetMs": 12.881,
+      "met": true,
+      "oldRounds": [
+        128.815,
+        135.735,
+        126.97
+      ],
+      "newRounds": [
+        12.995,
+        12.705,
+        12.53
+      ]
+    }
+  ],
+  "firstCall": [
+    {
+      "id": "B1",
+      "oldMs": 40.91,
+      "newMs": 7.7,
+      "speedup": 5.31
+    },
+    {
+      "id": "B4",
+      "oldMs": 235.09,
+      "newMs": 40.93,
+      "speedup": 5.74
+    }
+  ],
+  "firstCallMethod": "First call in a new worker of a newly launched browser; median of 7 launches.",
+  "kernel": {
+    "wasmBytes": 97340,
+    "wasmGzipBytes": 49513,
+    "glueBytes": 12165,
+    "glueGzipBytes": 3166,
+    "loadMs": 7.48,
+    "loadRounds": [
+      7.965,
+      7.48,
+      6.73
+    ]
+  },
+  "parity": {
+    "colorsPerPalette": 16777216,
+    "colorDifferences": 0,
+    "randomObjModels": 296099,
+    "objDifferences": 0
+  },
+  "ui": [
+    {
+      "id": "photo-128",
+      "medianMs": 225.8,
+      "p95Ms": 307.7,
+      "samples": 5
+    },
+    {
+      "id": "obj-64",
+      "medianMs": 182.5,
+      "p95Ms": 191.1,
+      "samples": 5
+    },
+    {
+      "id": "depth-64",
+      "medianMs": 381.9,
+      "p95Ms": 436.3,
+      "samples": 5
+    },
+    {
+      "id": "guide-tab",
+      "medianMs": 312.576,
+      "p95Ms": 332.239,
+      "samples": 5
+    },
+    {
+      "id": "viewer-tab",
+      "medianMs": 72.236,
+      "p95Ms": 86.779,
+      "samples": 5
+    },
+    {
+      "id": "save",
+      "medianMs": 721.5,
+      "p95Ms": 825.3,
+      "samples": 5
+    },
+    {
+      "id": "ldraw-download",
+      "medianMs": 415.722,
+      "p95Ms": 658.257,
+      "samples": 5
+    },
+    {
+      "id": "pdf-download",
+      "medianMs": 3279.864,
+      "p95Ms": 3410.823,
+      "samples": 5
+    }
+  ]
+}
