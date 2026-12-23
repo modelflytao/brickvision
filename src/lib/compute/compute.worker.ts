@@ -13,7 +13,7 @@ self.onmessage = ({ data }: MessageEvent<WorkerInput>) => {
   try {
     initSync({ module: kernel })
     const result = executeJob(job, progress => send({ type: 'progress', progress }))
-    send({ type: 'complete', result }, [result.grid.cells.buffer])
+    send({ type: 'complete', result }, [result.kind === 'grid' ? result.grid.cells.buffer : result.bytes.buffer])
   } catch (error) {
     send({ type: 'error', error: error instanceof Error ? error.message : '3D 生成失败' })
   }

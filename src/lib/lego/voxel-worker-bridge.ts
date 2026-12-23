@@ -1,7 +1,7 @@
 import { runKernelJob } from '@/lib/compute/compute-client'
 import { integerWithin, validateSize, VOXEL_LIMITS } from '@/lib/compute/limits'
 import { packPalette } from '@/lib/compute/palette'
-import type { KernelJob } from '@/lib/compute/protocol'
+import type { GridJob } from '@/lib/compute/protocol'
 import { inspectGrid, type GridSummary, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { getColorById } from './colors'
 
@@ -31,7 +31,7 @@ type DepthJob = Extract<VoxelJob, { type: 'depth' }>
 const CANCEL_MESSAGE = '生成已取消'
 const TIMEOUT_MESSAGE = '3D 计算超时，请降低尺寸或简化模型'
 
-async function run(job: KernelJob, transfer: Transferable[], options: VoxelWorkerOptions): Promise<VoxelResult> {
+async function run(job: GridJob, transfer: Transferable[], options: VoxelWorkerOptions): Promise<VoxelResult> {
   const { grid } = await runKernelJob(job, transfer, { ...options, cancelMessage: CANCEL_MESSAGE, timeoutMessage: TIMEOUT_MESSAGE })
   return { grid, summary: inspectGrid(grid, { allowHoles: true }) }
 }

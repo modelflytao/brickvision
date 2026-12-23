@@ -125,3 +125,17 @@ pub fn depth_to_voxels(
     .map(KernelGrid::from)
     .map_err(code)
 }
+
+/// The part lines of an LDraw file; the caller adds the header and footer.
+#[wasm_bindgen]
+pub fn export_ldraw(
+    cells: &[i32],
+    width: usize,
+    depth: usize,
+    layers: usize,
+    color_ids: &[i32],
+    ldraw_codes: &[i32],
+) -> Result<Vec<u8>, JsValue> {
+    brickvision_core::export_ldraw(cells, [width, depth, layers], color_ids, ldraw_codes)
+        .map_err(code)
+}

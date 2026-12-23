@@ -1,32 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { inflateSync } from 'node:zlib'
-import { exportLayersToLDraw, exportToLDraw } from '../ldraw'
 import { buildPartsCsv, getTopView } from '../image'
 import { buildPdfDocument, estimatePdfPages } from '../pdf'
 import { generateBuildSteps, generateBuildSteps3D } from '@/lib/lego/step-builder'
 import { getAllColors } from '@/lib/lego/colors'
 
 describe('export and guide regressions', () => {
-  it('keeps a 2D mosaic on the XZ plane with stud spacing', () => {
-    const lines = exportToLDraw([[0, 15], [4, 1]]).split('\n').filter(line => line.startsWith('1 '))
-    expect(lines.map(line => line.split(' ').slice(2, 5).map(Number))).toEqual([[0, 0, 0], [20, 0, 0], [0, 0, 20], [20, 0, 20]])
-  })
-
-  it('exports every 3D layer and skips holes', () => {
-    const lines = exportLayersToLDraw([[[4, -1]], [[-1, 1]]]).split('\n').filter(line => line.startsWith('1 '))
-    expect(lines).toHaveLength(2)
-    expect(lines[1]).toContain('1 1 20 -8 0 ')
-  })
-
-  it('preserves blue and sand yellow LDraw identities', () => {
-    expect(exportToLDraw([[22, 39]])).toContain('1 73 ')
-    expect(exportToLDraw([[22, 39]])).toContain('1 28 ')
-  })
-
-  it('counts only nonempty cells in export headers', () => {
-    expect(exportToLDraw([[0, -1]])).toContain('Total parts: 1')
-  })
-
   it('escapes CSV quotes, commas and line breaks', () => {
     const csv = buildPartsCsv([{ colorName: 'Blue,"light"', partNum: '3024', partName: 'Line\nBreak', quantity: 2 }])
     expect(csv).toContain('"Blue,""light""","3024","Line\nBreak",2')

@@ -30,6 +30,11 @@ export class KernelGrid {
 
 export function depth_to_voxels(rgb: Uint8Array | number[], depth: Uint8Array | number[], width: number, rows: number, layers: number, range: DepthRange, ids: Int32Array | number[], palette_rgb: Uint8Array | number[], progress: Function): KernelGrid;
 
+/**
+ * The part lines of an LDraw file; the caller adds the header and footer.
+ */
+export function export_ldraw(cells: Int32Array | number[], width: number, depth: number, layers: number, color_ids: Int32Array | number[], ldraw_codes: Int32Array | number[]): Uint8Array;
+
 export function match_pixels(rgba: Uint8Array | number[], width: number, height: number, ids: Int32Array | number[], rgb: Uint8Array | number[], progress: Function): Int32Array;
 
 export function obj_to_voxels(text: string, max_width: number, max_depth: number, max_layers: number, color_id: number, progress: Function): KernelGrid;
@@ -46,6 +51,7 @@ export interface InitOutput {
     readonly depth_to_voxels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: any) => [number, number, number];
     readonly depthrange_new: () => number;
     readonly depthrange_scan: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly export_ldraw: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
     readonly kernelgrid_take_cells: (a: number) => [number, number];
     readonly match_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: any) => [number, number, number, number];
     readonly obj_to_voxels: (a: number, b: number, c: number, d: number, e: number, f: number, g: any) => [number, number, number];

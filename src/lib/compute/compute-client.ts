@@ -1,5 +1,5 @@
 import { loadKernel } from './kernel'
-import type { KernelJob, KernelResult, WorkerInput } from './protocol'
+import type { GridJob, GridResult, KernelJob, LDrawJob, WorkerInput } from './protocol'
 import { isVoxelGrid } from './voxel-grid'
 
 export interface KernelJobOptions {
@@ -13,13 +13,20 @@ export interface KernelJobOptions {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
-function readResult(value: unknown): KernelResult | null {
-  if (!isRecord(value) || value.kind !== 'grid' || !isVoxelGrid(value.grid)) return null
-  return { kind: 'grid', grid: value.grid }
+/** Run one job that produces a grid. */
+export function runKernelJob(job: GridJob, transfer: Transferable[], options: KernelJobOptions): Promise<GridResult> {
+  return run(job, transfer, options, result => result.kind === 'grid' && isVoxelGrid(result.grid) ? { kind: 'grid', grid: result.grid } : null)
 }
 
-/** Run one job in its own worker, which is terminated as soon as the promise settles. */
-export function runKernelJob(job: KernelJob, transfer: Transferable[], options: KernelJobOptions): Promise<KernelResult> {
+/** Run one job that produces a file. */
+export function runByteJob(job: LDrawJob, transfer: Transferable[], options: KernelJobOptions): Promise<Uint8Array<ArrayBuffer>> {
+  return run(job, transfer, options, result => result.kind === 'bytes' && isByteArray(result.bytes) ? result.bytes : null)
+}
+
+const isByteArray = (value: unknown): value is Uint8Array<ArrayBuffer> => value instanceof Uint8Array && value.buffer instanceof ArrayBuffer
+
+/** Every job has its own worker, which is terminated as soon as the promise settles. */
+function run<T>(job: KernelJob, transfer: Transferable[], options: KernelJobOptions, read: (result: Record<string, unknown>) => T | null): Promise<T> {
   return new Promise((resolve, reject) => {
     const { signal, onProgress, timeoutMs = 30_000 } = options
     const cancelled = () => new DOMException(options.cancelMessage, 'AbortError')
@@ -55,7 +62,7 @@ export function runKernelJob(job: KernelJob, transfer: Transferable[], options: 
           return
         }
         if (data.type === 'error' && typeof data.error === 'string') { fail(new Error(data.error)); return }
-        const result = data.type === 'complete' ? readResult(data.result) : null
+        const result = data.type === 'complete' && isRecord(data.result) ? read(data.result) : null
         if (result) { settle(() => resolve(result)); return }
       }
       fail(new Error('Worker 返回格式无效'))

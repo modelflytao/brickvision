@@ -143,6 +143,43 @@ export function depth_to_voxels(rgb, depth, width, rows, layers, range, ids, pal
 }
 
 /**
+ * The part lines of an LDraw file; the caller adds the header and footer.
+ * @param {Int32Array | number[]} cells
+ * @param {number} width
+ * @param {number} depth
+ * @param {number} layers
+ * @param {Int32Array | number[]} color_ids
+ * @param {Int32Array | number[]} ldraw_codes
+ * @returns {Uint8Array}
+ */
+export function export_ldraw(cells, width, depth, layers, color_ids, ldraw_codes) {
+    const val4 = +width;
+    const val5 = +depth;
+    const val6 = +layers;
+    let ptr0, len0, ptr1, len1, ptr2, len2;
+    try {
+        ptr0 = passArray32ToWasm0(cells, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray32ToWasm0(color_ids, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArray32ToWasm0(ldraw_codes, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.export_ldraw(ptr0, len0, val4, val5, val6, ptr1, len1, ptr2, len2);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v7 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v7;
+}
+
+/**
  * @param {Uint8Array | number[]} rgba
  * @param {number} width
  * @param {number} height
@@ -251,6 +288,11 @@ function _assertClass(instance, klass) {
 function getArrayI32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getInt32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 let cachedInt32ArrayMemory0 = null;

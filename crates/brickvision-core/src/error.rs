@@ -32,4 +32,6 @@ pub enum KernelError {
     ObjFlat = 27,
     ObjUnpairedHits = 28,
     ObjNothingSampled = 29,
+    GridSize = 30,
+    UnmappedColor = 31,
 }

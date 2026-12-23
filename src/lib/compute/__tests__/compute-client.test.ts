@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ControlledWorker } from '@/test/controlled-worker'
-import { runKernelJob } from '../compute-client'
+import { runByteJob, runKernelJob } from '../compute-client'
 import type { KernelJob } from '../protocol'
 
 const loadKernel = vi.hoisted(() => vi.fn())
@@ -116,5 +116,19 @@ describe('kernel job lifecycle', () => {
     ControlledWorker.last.reply({ type: 'progress', progress: 1 })
     await expect(pending).rejects.toThrow('listener')
     expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
+  })
+
+  it('returns bytes only for jobs that produce them', async () => {
+    const ldraw = { kind: 'ldraw' as const, cells: Int32Array.of(1), width: 1, depth: 1, layers: 1, colorIds: Int32Array.of(1), ldrawCodes: Int32Array.of(1) }
+    const bytes = Uint8Array.of(1, 2)
+    const exported = runByteJob(ldraw, [], messages)
+    ControlledWorker.last.reply({ type: 'complete', result: { kind: 'bytes', bytes } })
+    await expect(exported).resolves.toBe(bytes)
+    const mismatched = runByteJob(ldraw, [], messages)
+    ControlledWorker.last.complete(grid)
+    await expect(mismatched).rejects.toThrow('Worker 返回格式无效')
+    const text = runByteJob(ldraw, [], messages)
+    ControlledWorker.last.reply({ type: 'complete', result: { kind: 'bytes', bytes: 'text' } })
+    await expect(text).rejects.toThrow('Worker 返回格式无效')
   })
 })

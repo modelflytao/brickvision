@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { exportMosaicAsPng, exportPartsListAsCsv } from '@/lib/export/image'
-import { downloadLDrawFile } from '@/lib/export/ldraw'
+import { downloadLDraw } from '@/lib/export/ldraw'
 import { getDesignParts } from '@/lib/export/design'
 import { gridToLayers, inspectGrid, topView, type VoxelGrid } from '@/lib/compute/voxel-grid'
 import { DEFAULT_PDF_PARTS_PER_STEP, estimatePdfPages, MAX_PDF_PAGES } from '@/lib/export/pdf-plan'
@@ -23,7 +23,7 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
   const [showGrid, setShowGrid] = useState(false)
   const [partsPerStep, setPartsPerStep] = useState(DEFAULT_PDF_PARTS_PER_STEP)
   const [error, setError] = useState<string | null>(null)
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState<'ldraw' | 'pdf' | null>(null)
   const design = useMemo(() => {
     const empty = { parts: [], preview: null, error: null }
     if (!grid) return empty
@@ -39,23 +39,27 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
     if (!design.parts.length) return 0
     return estimatePdfPages(pdfOptions)
   }, [pdfOptions, design.parts.length])
-  const disabled = design.parts.length === 0 || exporting
+  const disabled = design.parts.length === 0 || exporting !== null
   const runExport = (action: () => void) => {
     setError(null)
     try { action() } catch (cause) { setError(cause instanceof Error ? cause.message : '导出失败') }
   }
-  const handleExportPdf = async () => {
+  const runAsyncExport = async (kind: 'ldraw' | 'pdf', action: () => Promise<void>) => {
     setError(null)
-    setExporting(true)
+    setExporting(kind)
     try {
-      const { exportToPdf } = await import('@/lib/export/pdf')
-      exportToPdf(pdfOptions)
+      await action()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'PDF 导出失败')
+      setError(cause instanceof Error ? cause.message : `${kind === 'pdf' ? 'PDF' : 'LDraw'} 导出失败`)
     } finally {
-      setExporting(false)
+      setExporting(null)
     }
   }
+  const handleExportLDraw = () => runAsyncExport('ldraw', async () => { if (grid) await downloadLDraw(grid, projectName) })
+  const handleExportPdf = () => runAsyncExport('pdf', async () => {
+    const { exportToPdf } = await import('@/lib/export/pdf')
+    exportToPdf(pdfOptions)
+  })
   return (
     <Card>
       <CardHeader><CardTitle className="flex items-center gap-2"><Download className="h-5 w-5" />导出</CardTitle></CardHeader>
@@ -84,7 +88,7 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
         <div className="space-y-3">
           <p className="text-sm font-medium">导出完整模型 (LDraw)</p>
           <p className="text-xs text-muted-foreground">可用 BrickLink Studio 等兼容软件打开。</p>
-          <Button variant="outline" className="w-full" disabled={disabled} onClick={() => runExport(() => downloadLDrawFile(layers[0], projectName, layers))}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
+          <Button variant="outline" className="w-full" disabled={disabled} onClick={handleExportLDraw}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
         </div>
         <div className="space-y-3">
           <p className="text-sm font-medium">导出搭建指南 (PDF)</p>
@@ -96,7 +100,7 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
           <p className="text-xs text-muted-foreground">预计 {pages} 页，上限 {MAX_PDF_PAGES} 页。包含完整分层说明、行列坐标与零件清单。</p>
           <p className="text-xs text-muted-foreground">PDF 使用兼容的英文正文；中文项目标题以 BrickVision Mosaic 显示，下载文件名保留原名。</p>
           {pages > MAX_PDF_PAGES && <p role="alert" className="text-sm text-destructive">页数超过上限，请增加每步零件数。</p>}
-          <Button variant="outline" className="w-full" disabled={disabled || pages > MAX_PDF_PAGES} onClick={handleExportPdf}><FileDown className="mr-2 h-4 w-4" />{exporting ? '正在生成 PDF…' : '下载 PDF 指南'}</Button>
+          <Button variant="outline" className="w-full" disabled={disabled || pages > MAX_PDF_PAGES} onClick={handleExportPdf}><FileDown className="mr-2 h-4 w-4" />{exporting === 'pdf' ? '正在生成 PDF…' : '下载 PDF 指南'}</Button>
         </div>
         {!design.parts.length && <p className="text-center text-xs text-muted-foreground">生成马赛克后可导出</p>}
       </CardContent>

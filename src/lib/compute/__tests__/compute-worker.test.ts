@@ -25,6 +25,13 @@ describe('real compute worker message handler', () => {
     expect(postMessage).toHaveBeenLastCalledWith({ type: 'complete', result: { kind: 'grid', grid: { width: 4, depth: 4, layers: 10, cells } } }, { transfer: [cells.buffer] })
   })
 
+  it('transfers exported bytes', () => {
+    deliver({ type: 'job', job: { kind: 'ldraw', cells: Int32Array.of(4), width: 1, depth: 1, layers: 1, colorIds: Int32Array.of(4), ldrawCodes: Int32Array.of(4) } })
+    deliver(kernel)
+    const bytes = new Uint8Array(Buffer.from('1 4 0 0 0 1 0 0 0 1 0 0 0 1 3024.dat'))
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'complete', result: { kind: 'bytes', bytes } }, { transfer: [bytes.buffer] })
+  })
+
   it('returns validation errors instead of reporting successful empty models', () => {
     deliver(job('# empty'))
     deliver(kernel)

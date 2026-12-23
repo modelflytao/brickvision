@@ -4,6 +4,7 @@ import { initSync } from '@/wasm/brickvision'
 import { executeJob } from '@/lib/compute/execute-job'
 import { packPalette } from '@/lib/compute/palette'
 import { inspectGrid, isVoxelGrid } from '@/lib/compute/voxel-grid'
+import { ldrawJob } from '@/lib/export/ldraw'
 import { partsFromSummary } from '@/lib/project'
 import { useProjectStore } from '@/stores/projectStore'
 import { midtoneRgba, noiseRgba, sphereObj } from '../tests/fixtures/kernel-inputs.mjs'
@@ -40,12 +41,14 @@ export async function computeCases() {
   const full = { ...large, depth: new Uint8Array(midtoneRgba(4096, 4096, 6).buffer) }
   const photo = new Uint8Array(noiseRgba(128, 128, 1).buffer)
   const obj = sphereObj(100, 100, 0.4)
+  const { job: ldraw } = ldrawJob(run(small).grid)
   return [
     { id: 'B1', run: () => run({ kind: 'match', rgba: photo, width: 128, height: 128, ...palette }) },
     { id: 'B2', run: () => run(small) },
     { id: 'B3', run: () => run(large) },
     { id: 'B3-FULL', run: () => run(full) },
     { id: 'B4', run: () => run({ kind: 'obj', content: obj, width: SIZE, depth: SIZE, maxLayers: SIZE, colorId: palette.ids[0] }) },
+    { id: 'B9', run: () => run(ldraw) },
   ]
 }
 

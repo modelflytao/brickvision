@@ -9,6 +9,7 @@ export const __wbg_kernelgrid_free: (a: number, b: number) => void;
 export const depth_to_voxels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: any) => [number, number, number];
 export const depthrange_new: () => number;
 export const depthrange_scan: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const export_ldraw: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number, number];
 export const kernelgrid_take_cells: (a: number) => [number, number];
 export const match_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: any) => [number, number, number, number];
 export const obj_to_voxels: (a: number, b: number, c: number, d: number, e: number, f: number, g: any) => [number, number, number];

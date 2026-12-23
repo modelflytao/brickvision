@@ -29,8 +29,10 @@ const MESSAGES = [
   'OBJ 实体的三个方向均须有非零尺寸',
   'OBJ 射线交点不成对，请检查自相交或非流形几何',
   '当前网格未采样到实体，请增大尺寸或检查模型',
+  '设计数据尺寸无效',
+  '颜色缺少 LDraw 映射',
 ] as const
 
-export function kernelErrorMessage(code: number): string {
-  return MESSAGES[code - 1] ?? '3D 生成失败'
+export function kernelErrorMessage(code: number, fallback = '3D 生成失败'): string {
+  return MESSAGES[code - 1] ?? fallback
 }

@@ -14,12 +14,26 @@ export interface DepthJob {
   paletteRgb: Uint8Array
 }
 
-export type KernelJob =
+/** The part lines of an LDraw file. `ldrawCodes` pairs with `colorIds`, which covers every color in use. */
+export interface LDrawJob {
+  kind: 'ldraw'
+  cells: Int32Array
+  width: number
+  depth: number
+  layers: number
+  colorIds: Int32Array
+  ldrawCodes: Int32Array
+}
+
+export type GridJob =
   | { kind: 'match'; rgba: Uint8Array; width: number; height: number; ids: Int32Array; rgb: Uint8Array }
   | { kind: 'obj'; content: string; width: number; depth: number; maxLayers: number; colorId: number }
   | DepthJob
+export type KernelJob = GridJob | LDrawJob
 
-export type KernelResult = { kind: 'grid'; grid: VoxelGrid }
+export interface GridResult { kind: 'grid'; grid: VoxelGrid }
+export interface ByteResult { kind: 'bytes'; bytes: Uint8Array }
+export type KernelResult = GridResult | ByteResult
 
 /** A worker runs one job: it needs one `job` and one `kernel` message, in either order. */
 export type WorkerInput = { type: 'job'; job: KernelJob } | { type: 'kernel'; module: WebAssembly.Module }

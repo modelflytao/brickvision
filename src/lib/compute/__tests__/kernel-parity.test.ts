@@ -35,6 +35,13 @@ describe('Rust kernel', () => {
     expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
   }, 30_000)
 
+  it('matches every golden LDraw file', async () => {
+    const filter = (name: string) => name.startsWith('ldraw/')
+    const pinned = expected(filter)
+    expect(Object.keys(pinned)).toHaveLength(5)
+    expect(await runGoldenCases(kernelAdapter, filter)).toEqual(pinned)
+  })
+
   it('reports the original message for every invalid OBJ model', async () => {
     const filter = (name: string) => name.startsWith('obj-invalid/')
     const pinned = expected(filter)

@@ -5,7 +5,10 @@ import { kernelAdapter } from '../../../../bench/golden-kernel.mjs'
 import { legacyAdapter } from '../../../../bench/golden-legacy.mjs'
 
 describe('pinned outputs', () => {
+  // kernel-parity.test.ts covers the kernel, including the LDraw files.
   it('reproduces every golden output', async () => {
-    expect(await runGoldenCases({ ...legacyAdapter, csv: kernelAdapter.csv })).toEqual(golden)
+    const filter = (name: string) => !name.startsWith('ldraw/')
+    const pinned = Object.fromEntries(Object.entries(golden).filter(([name]) => filter(name)))
+    expect(await runGoldenCases({ ...legacyAdapter, csv: kernelAdapter.csv }, filter)).toEqual(pinned)
   }, 30_000)
 })

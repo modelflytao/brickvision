@@ -1,8 +1,8 @@
-import { depth_to_voxels, DepthRange, match_pixels, obj_to_voxels, type KernelGrid } from '@/wasm/brickvision'
+import { depth_to_voxels, DepthRange, export_ldraw, match_pixels, obj_to_voxels, type KernelGrid } from '@/wasm/brickvision'
 import { kernelErrorMessage } from './kernel-errors'
-import type { DepthJob, KernelJob, KernelResult } from './protocol'
+import type { ByteResult, DepthJob, GridJob, GridResult, KernelJob, KernelResult, LDrawJob } from './protocol'
 
-function takeGrid(source: KernelGrid): KernelResult {
+function takeGrid(source: KernelGrid): GridResult {
   const { width, depth, layers } = source
   return { kind: 'grid', grid: { width, depth, layers, cells: source.take_cells() } }
 }
@@ -25,7 +25,7 @@ function sampleImage(image: Uint8Array, { imageWidth, imageHeight, width, height
   return samples
 }
 
-function depthToVoxels(job: DepthJob, onProgress: (progress: number) => void): KernelResult {
+function depthToVoxels(job: DepthJob, onProgress: (progress: number) => void): GridResult {
   const { rgb, depth, width, height, maxLayers, ids, paletteRgb } = job
   const range = new DepthRange()
   try {
@@ -47,14 +47,19 @@ function dispatch(job: KernelJob, onProgress: (progress: number) => void): Kerne
       return takeGrid(obj_to_voxels(job.content, job.width, job.depth, job.maxLayers, job.colorId, onProgress))
     case 'depth':
       return depthToVoxels(job, onProgress)
+    case 'ldraw':
+      return { kind: 'bytes', bytes: export_ldraw(job.cells, job.width, job.depth, job.layers, job.colorIds, job.ldrawCodes) }
   }
 }
 
 /** Run one job on the initialized kernel. Failures carry the wording shown to the user. */
+export function executeJob(job: GridJob, onProgress: (progress: number) => void): GridResult
+export function executeJob(job: LDrawJob, onProgress: (progress: number) => void): ByteResult
+export function executeJob(job: KernelJob, onProgress: (progress: number) => void): KernelResult
 export function executeJob(job: KernelJob, onProgress: (progress: number) => void): KernelResult {
   try {
     return dispatch(job, onProgress)
   } catch (cause) {
-    throw new Error(kernelErrorMessage(typeof cause === 'number' ? cause : 0), { cause })
+    throw new Error(kernelErrorMessage(typeof cause === 'number' ? cause : 0, job.kind === 'ldraw' ? 'LDraw 导出失败' : undefined), { cause })
   }
 }
