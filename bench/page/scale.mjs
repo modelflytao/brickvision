@@ -1,6 +1,7 @@
 import { createElement, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { addAfterEffect, useThree } from '@react-three/fiber'
+import { groupBricks } from '@/components/Viewer3D/brick-instances'
 import { MosaicMesh } from '@/components/Viewer3D/MosaicMesh'
 import { Scene } from '@/components/Viewer3D/Scene'
 import { getProject, saveProject } from '@/db'
@@ -43,7 +44,9 @@ const steps = {
     return { ms: null, size: [width, depth, layers], bricks: state.summary.occupied }
   },
   async viewer() {
-    const { grid, summary } = state
+    const { grid } = state
+    const [groupMs, groups] = await time(() => groupBricks(grid))
+    const drawn = groups.reduce((sum, group) => sum + group.positions.length / 3, 0)
     const bounds = { width: grid.width, depth: grid.depth, height: grid.layers * LEGO_UNITS.PLATE_HEIGHT + LEGO_UNITS.STUD_HEIGHT }
     const view = {}
     let lost = false
@@ -58,8 +61,8 @@ const steps = {
     addAfterEffect(() => { frames++ })
     root.render(createElement(Scene, { bounds, onContextLost: () => { lost = true } }, createElement(MosaicMesh, { grid }), createElement(Probe)))
     const triangles = () => view.gl?.info.render.triangles ?? 0
-    while (triangles() < summary.occupied && !lost && performance.now() - start < 60_000) await frame()
-    if (lost || triangles() < summary.occupied) throw new Error(lost ? 'WebGL context lost' : 'no frame within 60 seconds')
+    while (triangles() < drawn && !lost && performance.now() - start < 60_000) await frame()
+    if (lost || triangles() < drawn) throw new Error(lost ? 'WebGL context lost' : 'no frame within 60 seconds')
     const context = view.gl.getContext(), pixel = new Uint8Array(4)
     // Reading one pixel waits until the GPU has finished the frame.
     const finish = () => context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel)
@@ -80,8 +83,8 @@ const steps = {
     if (lost) throw new Error('WebGL context lost')
     const debug = context.getExtension('WEBGL_debug_renderer_info')
     return {
-      firstFrameMs, rotateFps: round((frames - from) / (performance.now() - begin) * 1000), ...info,
-      instanceMb: round(summary.occupied * 64 / 2 ** 20), renderer: debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown',
+      drawnBricks: drawn, groupMs, firstFrameMs, rotateFps: round((frames - from) / (performance.now() - begin) * 1000), ...info,
+      instanceMb: round(drawn * 64 / 2 ** 20), renderer: debug ? context.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown',
     }
   },
   async storage() {
