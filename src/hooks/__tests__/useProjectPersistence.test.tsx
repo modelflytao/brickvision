@@ -40,6 +40,36 @@ describe('save and restore project workflow', () => {
     expect(await db.projects.count()).toBe(0)
   })
 
+  it('does not bring a project back when a save starts during its deletion', async () => {
+    const project = createImageProject('photo', 'data:image/png;base64,eA==', 32, 32)
+    useProjectStore.getState().setCurrentProject(project)
+    const { result } = renderHook(useProjectPersistence)
+    await act(async () => { await result.current.save() })
+    await act(async () => {
+      const removed = result.current.remove(project.id)
+      const saved = result.current.save()
+      expect(await removed).toBe(true)
+      expect(await saved).toBe(false)
+    })
+    expect(await db.projects.count()).toBe(0)
+    expect(useProjectStore.getState().savedProjectIds).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('still saves when the deletion it waited for fails', async () => {
+    const project = createImageProject('photo', 'data:image/png;base64,eA==', 32, 32)
+    useProjectStore.getState().setCurrentProject(project)
+    const { result } = renderHook(useProjectPersistence)
+    vi.spyOn(db.projects, 'delete').mockRejectedValueOnce(new Error('存储被占用'))
+    await act(async () => {
+      const removed = result.current.remove(project.id)
+      const saved = result.current.save()
+      expect(await removed).toBe(false)
+      expect(await saved).toBe(true)
+    })
+    expect(await db.projects.count()).toBe(1)
+  })
+
   it('makes a corrupt project load visible to the UI', async () => {
     const project = createImageProject('photo', 'data:image/png;base64,eA==', 32, 32)
     await db.projects.put({ ...projectToRecord(project), mosaicData: [[999999]] })

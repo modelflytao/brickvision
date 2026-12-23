@@ -12,6 +12,8 @@ export function useProjectPersistence() {
   const [corruptProjects, setCorruptProjects] = useState<CorruptProject[]>([])
   const mounted = useRef(true)
   const request = useRef(0)
+  /** Deletions in progress, by project id. */
+  const removals = useRef(new Map<string, Promise<void>>())
   const invalidate = useCallback(() => { request.current++ }, [])
   useEffect(() => {
     mounted.current = true
@@ -37,6 +39,12 @@ export function useProjectPersistence() {
   const save = useCallback((): Promise<boolean> => run(async () => {
     const current = useProjectStore.getState().currentProject
     if (!current) throw new Error('没有可保存的项目')
+    // An autosave that starts during a deletion must not write the project back.
+    const removal = removals.current.get(current.id)
+    if (removal) {
+      await removal.catch(() => {})
+      if (useProjectStore.getState().currentProject !== current) return false
+    }
     await saveProject({ ...current, updatedAt: new Date() })
     useProjectStore.getState().markSaved(current.id)
     toast.success('项目已保存')
@@ -87,8 +95,9 @@ export function useProjectPersistence() {
   const remove = useCallback((id: string): Promise<boolean> => {
     request.current++
     return run(async () => {
-      await deleteProject(id)
-      useProjectStore.getState().forgetSaved(id)
+      const removal = deleteProject(id).then(() => useProjectStore.getState().forgetSaved(id))
+      removals.current.set(id, removal)
+      try { await removal } finally { removals.current.delete(id) }
       toast.success('项目已删除')
       return true
     }, false)
