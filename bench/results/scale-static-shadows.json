@@ -1,0 +1,331 @@
+{
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900H",
+    "logicalCores": 20,
+    "memoryGb": 48,
+    "platform": "Windows_NT 10.0.26300"
+  },
+  "runtime": "Chromium 158.0.4370.33",
+  "results": [
+    {
+      "size": [
+        64,
+        64,
+        64
+      ],
+      "content": "sphere",
+      "generate": {
+        "ms": 116.5,
+        "size": [
+          64,
+          64,
+          64
+        ],
+        "bricks": 137360
+      },
+      "viewer": {
+        "drawnBricks": 18592,
+        "groupMs": 34.4,
+        "firstFrameMs": 540.7,
+        "rotateFps": 100.6,
+        "triangles": 1412992,
+        "drawCalls": 2,
+        "instanceMb": 1.1,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 33,
+      "storage": {
+        "saveMs": 59.5,
+        "loadMs": 22.5
+      },
+      "ldraw": {
+        "ms": 46.5,
+        "mb": 5.9
+      },
+      "pdf": {
+        "pagesAt256": 572,
+        "pagesAt1024": 170
+      }
+    },
+    {
+      "size": [
+        64,
+        64,
+        64
+      ],
+      "content": "random",
+      "generate": {
+        "ms": null,
+        "size": [
+          64,
+          64,
+          64
+        ],
+        "bricks": 262144
+      },
+      "viewer": {
+        "drawnBricks": 23816,
+        "groupMs": 38.9,
+        "firstFrameMs": 627.5,
+        "rotateFps": 80.5,
+        "triangles": 1810016,
+        "drawCalls": 101,
+        "instanceMb": 1.5,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 35,
+      "storage": {
+        "saveMs": 83,
+        "loadMs": 25.8
+      },
+      "ldraw": {
+        "ms": 59.2,
+        "mb": 11.6
+      },
+      "pdf": {
+        "pagesAt256": 1028,
+        "pagesAt1024": 260
+      }
+    },
+    {
+      "size": [
+        128,
+        128,
+        64
+      ],
+      "content": "sphere",
+      "generate": {
+        "ms": 89.7,
+        "size": [
+          128,
+          128,
+          64
+        ],
+        "bricks": 548904
+      },
+      "viewer": {
+        "drawnBricks": 50240,
+        "groupMs": 65.1,
+        "firstFrameMs": 615.3,
+        "rotateFps": 46.8,
+        "triangles": 3818240,
+        "drawCalls": 2,
+        "instanceMb": 3.1,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 38,
+      "storage": {
+        "saveMs": 154.1,
+        "loadMs": 62.4
+      },
+      "ldraw": {
+        "ms": 89.3,
+        "mb": 24.2
+      },
+      "pdf": {
+        "pagesAt256": 2176,
+        "pagesAt1024": 568
+      }
+    },
+    {
+      "size": [
+        128,
+        128,
+        64
+      ],
+      "content": "random",
+      "generate": {
+        "ms": null,
+        "size": [
+          128,
+          128,
+          64
+        ],
+        "bricks": 1048576
+      },
+      "viewer": {
+        "drawnBricks": 64264,
+        "groupMs": 61.7,
+        "firstFrameMs": 703.3,
+        "rotateFps": 37.1,
+        "triangles": 4884064,
+        "drawCalls": 101,
+        "instanceMb": 3.9,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 41,
+      "storage": {
+        "saveMs": 217.6,
+        "loadMs": 101.7
+      },
+      "ldraw": {
+        "ms": 146.1,
+        "mb": 47.3
+      },
+      "pdf": {
+        "pagesAt256": 4100,
+        "pagesAt1024": 1028
+      }
+    },
+    {
+      "size": [
+        192,
+        192,
+        96
+      ],
+      "content": "sphere",
+      "generate": {
+        "ms": 123.6,
+        "size": [
+          192,
+          192,
+          96
+        ],
+        "bricks": 1851560
+      },
+      "viewer": {
+        "drawnBricks": 113928,
+        "groupMs": 155.1,
+        "firstFrameMs": 681.6,
+        "rotateFps": 22,
+        "triangles": 8658528,
+        "drawCalls": 2,
+        "instanceMb": 7,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 52,
+      "storage": {
+        "saveMs": 480.4,
+        "loadMs": 191.1
+      },
+      "ldraw": {
+        "ms": 241.7,
+        "mb": 82.3
+      },
+      "pdf": {
+        "pagesAt256": 7284,
+        "pagesAt1024": 1862
+      }
+    },
+    {
+      "size": [
+        192,
+        192,
+        96
+      ],
+      "content": "random",
+      "generate": {
+        "ms": null,
+        "size": [
+          192,
+          192,
+          96
+        ],
+        "bricks": 3538944
+      },
+      "viewer": {
+        "drawnBricks": 145544,
+        "groupMs": 144.4,
+        "firstFrameMs": 752.7,
+        "rotateFps": 18.2,
+        "triangles": 11061344,
+        "drawCalls": 101,
+        "instanceMb": 8.9,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 56,
+      "storage": {
+        "saveMs": 585.6,
+        "loadMs": 194.1
+      },
+      "ldraw": {
+        "ms": 341.3,
+        "mb": 161.1
+      },
+      "pdf": {
+        "pagesAt256": 13828,
+        "pagesAt1024": 3460
+      }
+    },
+    {
+      "size": [
+        256,
+        256,
+        128
+      ],
+      "content": "sphere",
+      "generate": {
+        "ms": 145.6,
+        "size": [
+          256,
+          256,
+          128
+        ],
+        "bricks": 4388200
+      },
+      "viewer": {
+        "drawnBricks": 203240,
+        "groupMs": 355.5,
+        "firstFrameMs": 1005.5,
+        "rotateFps": 13.2,
+        "triangles": 15446240,
+        "drawCalls": 2,
+        "instanceMb": 12.4,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 77,
+      "storage": {
+        "saveMs": 930.3,
+        "loadMs": 393.9
+      },
+      "ldraw": {
+        "ms": 487.1,
+        "mb": 195.7
+      },
+      "pdf": {
+        "pagesAt256": 17212,
+        "pagesAt1024": 4356
+      }
+    },
+    {
+      "size": [
+        256,
+        256,
+        128
+      ],
+      "content": "random",
+      "generate": {
+        "ms": null,
+        "size": [
+          256,
+          256,
+          128
+        ],
+        "bricks": 8388608
+      },
+      "viewer": {
+        "drawnBricks": 259592,
+        "groupMs": 351.4,
+        "firstFrameMs": 1048.4,
+        "rotateFps": 10.2,
+        "triangles": 19728992,
+        "drawCalls": 101,
+        "instanceMb": 15.8,
+        "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "pageMemoryMb": 83,
+      "storage": {
+        "saveMs": 1447.5,
+        "loadMs": 543.8
+      },
+      "ldraw": {
+        "ms": 774.5,
+        "mb": 383.4
+      },
+      "pdf": {
+        "pagesAt256": 32772,
+        "pagesAt1024": 8196
+      }
+    }
+  ]
+}
