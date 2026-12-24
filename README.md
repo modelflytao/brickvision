@@ -113,3 +113,7 @@ npm run check:wasm
 　　两个参考仓库、本地日志和恢复备份已隔离出工程检查范围，原资料保留。未使用模板 SVG、重复几何实现、未接入的编辑器类型和无调用辅助函数已清理。前端不得存放服务密钥。
 
 　　锁文件固定依赖；`minimatch` 定向覆盖用于修复本次安全公告，更新后应运行完整验证。第三方颜色数据说明见 [颜色数据来源](docs/sources/README.md)。
+
+## 许可证
+
+　　本项目采用 [MIT 许可证](LICENSE)。`docs/sources/LDConfig.ldr` 来自 LDraw.org，不在 MIT 许可范围内，按其原有条款使用，见[颜色数据来源](docs/sources/README.md)。
