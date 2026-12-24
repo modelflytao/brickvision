@@ -20,7 +20,7 @@ exportPartsListAsCsv(parts: PartListItem[]): void
 
 // ldraw.ts
 buildLDraw(grid: VoxelGrid, projectName: string, options?: { signal?: AbortSignal }): Promise<Blob>
-downloadLDraw(grid: VoxelGrid, filename: string): Promise<void>
+downloadLDraw(grid: VoxelGrid, filename: string, options?: { signal?: AbortSignal }): Promise<void>
 LDRAW_COLOR_MAP: Record<number, number>   // BrickVision colorId → LDraw 颜色码
 ```
 
@@ -38,5 +38,6 @@ Y 轴向上为负（与 Three.js 不同）
 - PNG 使用隐藏 Canvas；html2canvas 已从直接依赖移除。
 - CSV 零件号固定为 `3024`（1×1 平板，LEGO Art 系列标准零件）
 - LDraw 导出需要 WebAssembly SIMD，不支持时在导出面板显示错误。
+- LDraw 导出期间可以取消；切换设计或离开导出面板时自动取消，PDF 尚未开始绘制时同样放弃。
 - LDraw 为 XZ 平面，Y=-layer×8；空体素 -1 不输出零件。
 - PDF 通过动态 import 按需加载，buildPdfDocument 可供真实文件验证；默认 256 件一步、最多 200 页。

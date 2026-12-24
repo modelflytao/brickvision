@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Boxes, Download, FileImage, FileText, FileDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -24,6 +24,10 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
   const [partsPerStep, setPartsPerStep] = useState(DEFAULT_PDF_PARTS_PER_STEP)
   const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState<'ldraw' | 'pdf' | null>(null)
+  const controller = useRef<AbortController | null>(null)
+  const cancelExport = () => controller.current?.abort()
+  // An export belongs to the design it started with; closing that design or the panel ends it.
+  useEffect(() => () => controller.current?.abort(), [grid])
   const design = useMemo(() => {
     const empty = { parts: [], preview: null, error: null }
     if (!grid) return empty
@@ -43,21 +47,22 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
     setError(null)
     try { action() } catch (cause) { setError(cause instanceof Error ? cause.message : '导出失败') }
   }
-  const runAsyncExport = async (kind: 'ldraw' | 'pdf', action: () => Promise<void>) => {
+  const runAsyncExport = async (kind: 'ldraw' | 'pdf', action: (signal: AbortSignal) => Promise<void>) => {
+    const { signal } = controller.current = new AbortController()
     setError(null)
     setExporting(kind)
     try {
-      await action()
+      await action(signal)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : `${kind === 'pdf' ? 'PDF' : 'LDraw'} 导出失败`)
+      if (!signal.aborted) setError(cause instanceof Error ? cause.message : `${kind === 'pdf' ? 'PDF' : 'LDraw'} 导出失败`)
     } finally {
       setExporting(null)
     }
   }
-  const handleExportLDraw = () => runAsyncExport('ldraw', async () => { if (grid) await downloadLDraw(grid, projectName) })
-  const handleExportPdf = () => runAsyncExport('pdf', async () => {
+  const handleExportLDraw = () => runAsyncExport('ldraw', async signal => { if (grid) await downloadLDraw(grid, projectName, { signal }) })
+  const handleExportPdf = () => runAsyncExport('pdf', async signal => {
     const { exportToPdf } = await import('@/lib/export/pdf')
-    if (pdfOptions) exportToPdf(pdfOptions)
+    if (pdfOptions && !signal.aborted) exportToPdf(pdfOptions)
   })
   return (
     <Card>
@@ -87,7 +92,10 @@ export function ExportPanel({ grid, is3D, projectName = 'mosaic' }: ExportPanelP
         <div className="space-y-3">
           <p className="text-sm font-medium">导出完整模型 (LDraw)</p>
           <p className="text-xs text-muted-foreground">可用 BrickLink Studio 等兼容软件打开。</p>
-          <Button variant="outline" className="w-full" disabled={disabled} onClick={handleExportLDraw}><Boxes className="mr-2 h-4 w-4" />下载 LDraw 文件 (.ldr)</Button>
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" disabled={disabled} onClick={handleExportLDraw}><Boxes className="mr-2 h-4 w-4" />{exporting === 'ldraw' ? '正在生成 LDraw…' : '下载 LDraw 文件 (.ldr)'}</Button>
+            {exporting === 'ldraw' && <Button variant="outline" onClick={cancelExport}>取消导出</Button>}
+          </div>
         </div>
         <div className="space-y-3">
           <p className="text-sm font-medium">导出搭建指南 (PDF)</p>

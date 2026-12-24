@@ -44,8 +44,8 @@ export async function buildLDraw(grid: VoxelGrid, projectName: string, { signal 
   return new Blob(ldrawFile(job, parts, projectName, lines), { type: 'text/plain;charset=utf-8' })
 }
 
-export async function downloadLDraw(grid: VoxelGrid, filename: string): Promise<void> {
-  const url = URL.createObjectURL(await buildLDraw(grid, filename))
+export async function downloadLDraw(grid: VoxelGrid, filename: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+  const url = URL.createObjectURL(await buildLDraw(grid, filename, options))
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = `${filename}.ldr`

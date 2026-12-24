@@ -57,6 +57,22 @@ test('browsers without the required WebAssembly features still convert photos', 
   await expect(page.getByRole('button', { name: '生成三维结构', exact: true })).toBeEnabled()
 })
 
+test('a stalled kernel download delays photos briefly and LDraw exports can be cancelled', async ({ page }) => {
+  await page.route('**/*.wasm', () => {})
+  await openHome(page)
+  await uploadImage(page)
+  await generateMosaic(page, 32, 32)
+  await page.getByRole('tab', { name: '导出', exact: true }).click()
+  const downloads: string[] = []
+  page.on('download', download => downloads.push(download.suggestedFilename()))
+  await page.getByRole('button', { name: /下载 LDraw 文件/ }).click()
+  await expect(page.getByRole('button', { name: '正在生成 LDraw…', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: '取消导出', exact: true }).click()
+  await expect(page.getByRole('button', { name: /下载 LDraw 文件/ })).toBeEnabled()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+  expect(downloads).toEqual([])
+})
+
 // The blocked request logs a console error on purpose, which the shared fixture would reject.
 plain('a failed kernel download is reported and retried by the next generation', async ({ page }) => {
   await page.route('**/*.wasm', route => route.abort('internetdisconnected'))
