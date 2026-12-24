@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { cargo } from './cargo.mjs'
-import { fingerprintFile, outputDirectory, repo, sourceFingerprint } from './wasm-fingerprint.mjs'
+import { fingerprintFile, outputDirectory, outputFingerprint, outputFingerprintFile, repo, sourceFingerprint } from './wasm-fingerprint.mjs'
 
 const VERSION = '0.2.130'
 const run = (command, args, options = {}) => {
@@ -25,3 +25,4 @@ if (built !== 0) process.exit(built)
 await mkdir(outputDirectory, { recursive: true })
 run(bindgen, ['--target', 'web', '--out-name', 'brickvision', '--out-dir', outputDirectory, path.join(repo, 'target/wasm32-unknown-unknown/release/brickvision_wasm.wasm')])
 await writeFile(fingerprintFile, `${await sourceFingerprint()}\n`)
+await writeFile(outputFingerprintFile, `${await outputFingerprint()}\n`)

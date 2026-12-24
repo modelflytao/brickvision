@@ -125,7 +125,7 @@ npm run test     # Vitest 单元测试
 npm run test:watch  # Vitest 监听模式
 npm run test:rust   # Rust 单元测试（需要 Rust）
 npm run build:wasm  # 重新编译内核（需要 Rust 与 wasm-bindgen）
-npm run check:wasm  # 检查编译产物与 Rust 源码一致
+npm run check:wasm  # 检查编译产物与 Rust 源码一致，且生成后未被改动
 npm run bench:browser  # 性能测量
 npm run start    # 生产服务器
 ```
