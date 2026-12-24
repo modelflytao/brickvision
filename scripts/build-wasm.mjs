@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { cargo } from './cargo.mjs'
 import { fingerprintFile, outputDirectory, outputFingerprint, outputFingerprintFile, repo, sourceFingerprint } from './wasm-fingerprint.mjs'
@@ -20,7 +21,10 @@ if (!installed) {
   console.error(`wasm-bindgen ${VERSION} is missing. Either run\n  cargo install wasm-bindgen-cli --version ${VERSION} --locked --root output/tools\nor unpack the executable from https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/${VERSION} into output/tools/bin`)
   process.exit(1)
 }
-const built = cargo(['build', '--release', '--locked', '--target', 'wasm32-unknown-unknown', '-p', 'brickvision-wasm'])
+// Panic messages name source files; without this they would publish the user's home directory.
+const cargoHome = process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo')
+const remap = `target.wasm32-unknown-unknown.rustflags=${JSON.stringify([`--remap-path-prefix=${cargoHome}=cargo`])}`
+const built = cargo(['build', '--config', remap, '--release', '--locked', '--target', 'wasm32-unknown-unknown', '-p', 'brickvision-wasm'])
 if (built !== 0) process.exit(built)
 await mkdir(outputDirectory, { recursive: true })
 run(bindgen, ['--target', 'web', '--out-name', 'brickvision', '--out-dir', outputDirectory, path.join(repo, 'target/wasm32-unknown-unknown/release/brickvision_wasm.wasm')])

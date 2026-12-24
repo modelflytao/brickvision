@@ -23,6 +23,10 @@ describe('committed kernel files', () => {
     expect(await outputFingerprint(copy)).not.toBe(await outputFingerprint('src/wasm'))
   })
 
+  it('contain no path of the computer that built them', async () => {
+    expect((await readFile('src/wasm/brickvision_bg.wasm')).toString('latin1')).not.toMatch(/[a-z]:[\\/]|\/(?:home|Users)\//i)
+  })
+
   it('ignores the line endings of text files', async () => {
     const file = path.join(copy, 'brickvision.js')
     await writeFile(file, (await readFile(file, 'utf8')).replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'))
