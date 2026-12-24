@@ -8,7 +8,7 @@ import { getSharedPlateGeometry } from '@/lib/lego/geometry'
 import { groupBricks, writeBrickMatrices } from './brick-instances'
 
 function ColorInstancedMesh({ color, positions }: { color: string; positions: Float32Array }) {
-  const invalidate = useThree(state => state.invalidate)
+  const getThree = useThree(state => state.get)
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const geometry = useMemo(() => getSharedPlateGeometry(), [])
 
@@ -19,8 +19,10 @@ function ColorInstancedMesh({ color, positions }: { color: string; positions: Fl
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingBox()
     mesh.computeBoundingSphere()
+    const { gl, invalidate } = getThree()
+    gl.shadowMap.needsUpdate = true
     invalidate()
-  }, [positions, invalidate])
+  }, [positions, getThree])
 
   return (
     <instancedMesh

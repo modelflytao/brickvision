@@ -71,6 +71,7 @@ writeBrickMatrices(...)    // 直接写入 instanceMatrix 的 Float32Array
 - `frameloop="demand"` 仅在变化时渲染；drei 控制器自动请求交互帧。
 - 相机按模型包围框及屏幕比例适配；缩放围绕当前 OrbitControls.target。
 - `maxPolarAngle=π/2` 防止翻转到地面以下。
+- 阴影贴图只在积木变化时重画（`shadowMap.autoUpdate = false`），移动视角时复用。以后如让灯光或积木移动，或增加其他投影物体，须设置 `gl.shadowMap.needsUpdate = true`。
 - 画布异步初始化。`createSafeEvents` 处理初始化完成前预览已关闭的情况，否则会出现未捕获的错误。
 - `SceneBoundary` 处理 WebGL 初始化异常，`webglcontextlost` 显示重试入口；重试不修改项目数据。
 - 两全角空格只用于中文正文自然段；列表、表格和代码保留 Markdown 结构。

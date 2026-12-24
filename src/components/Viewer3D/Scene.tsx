@@ -16,6 +16,9 @@ interface SceneProps {
 }
 const DEFAULT_BOUNDS: ModelBounds = { width: 32, depth: 32, height: 0.625 }
 
+/** Neither the light nor the bricks move with the camera, so MosaicMesh requests new shadows only when bricks change. */
+const SHADOWS = { autoUpdate: false }
+
 /** The canvas starts asynchronously and has no element to listen to if the viewer closed meanwhile. */
 const createSafeEvents: NonNullable<CanvasProps['events']> = store => {
   const manager = createPointerEvents(store)
@@ -84,7 +87,7 @@ export const Scene = forwardRef<SceneHandle, SceneProps>(function Scene(
     <Canvas
       frameloop="demand"
       dpr={[1, 1.5]}
-      shadows
+      shadows={SHADOWS}
       events={createSafeEvents}
       fallback={<div role="alert">设备不支持 WebGL，请使用支持 WebGL 的浏览器查看 3D。</div>}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}

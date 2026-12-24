@@ -201,6 +201,41 @@ test('cancellation and leaving the editor terminate real workers before the next
   expect(saved.partsList.reduce((sum, part) => sum + part.quantity, 0)).toBe(256)
 })
 
+test('moving the 3D camera reuses the shadows', async ({ page }) => {
+  await page.addInitScript(() => {
+    const draws = { shadow: 0, screen: 0 }
+    Object.assign(window, { brickDraws: draws })
+    const { bindFramebuffer, drawArraysInstanced } = WebGL2RenderingContext.prototype
+    let offscreen = false
+    WebGL2RenderingContext.prototype.bindFramebuffer = function (target, framebuffer) {
+      offscreen = framebuffer !== null
+      bindFramebuffer.call(this, target, framebuffer)
+    }
+    WebGL2RenderingContext.prototype.drawArraysInstanced = function (...args) {
+      draws[offscreen ? 'shadow' : 'screen']++
+      drawArraysInstanced.apply(this, args)
+    }
+  })
+  const draws = () => page.evaluate(() => ({ ...(window as unknown as { brickDraws: { shadow: number; screen: number } }).brickDraws }))
+  await openHome(page)
+  await uploadImage(page, 'shadow.png')
+  await generateMosaic(page, 16, 16)
+  await page.getByRole('tab', { name: '3D 预览', exact: true }).click()
+  await checkViewer(page)
+  await expect.poll(async () => (await draws()).shadow, 'shadows are drawn at least once').toBeGreaterThan(0)
+  // The preview draws on demand, so equal counts mean that it has settled.
+  let settled = await draws()
+  await expect.poll(async () => {
+    const previous = settled
+    settled = await draws()
+    return settled.screen === previous.screen
+  }, { intervals: [500] }).toBe(true)
+  await page.getByRole('button', { name: '放大', exact: true }).click()
+  await page.getByRole('button', { name: '重置视角', exact: true }).click()
+  await expect.poll(async () => (await draws()).screen).toBeGreaterThan(settled.screen)
+  expect((await draws()).shadow).toBe(settled.shadow)
+})
+
 test('leaving the 3D preview while it is starting causes no errors', async ({ page }) => {
   await openHome(page)
   await uploadImage(page, 'switch.png')
