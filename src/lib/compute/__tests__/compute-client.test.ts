@@ -63,6 +63,26 @@ describe('kernel job lifecycle', () => {
     expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
   })
 
+  it('stops waiting for a kernel that does not load in time', async () => {
+    vi.useFakeTimers()
+    loadKernel.mockReturnValue(new Promise(() => {}))
+    const failed = vi.fn()
+    runKernelJob(job, [], { ...messages, kernelTimeoutMs: 100 }).catch(failed)
+    await vi.advanceTimersByTimeAsync(99)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(failed).toHaveBeenCalledWith(expect.objectContaining({ message: '计算内核加载超时' }))
+    expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
+  })
+
+  it('gives the computation its full time after the kernel loads', async () => {
+    vi.useFakeTimers()
+    const pending = runKernelJob(job, [], { ...messages, kernelTimeoutMs: 100, timeoutMs: 1000 })
+    await vi.advanceTimersByTimeAsync(500)
+    ControlledWorker.last.complete(grid)
+    await expect(pending).resolves.toEqual({ kind: 'grid', grid })
+  })
+
   it('rejects a result whose dimensions do not match its cells', async () => {
     const pending = runKernelJob(job, [], messages)
     ControlledWorker.last.complete({ ...grid, width: 3 })

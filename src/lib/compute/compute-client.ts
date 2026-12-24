@@ -7,6 +7,8 @@ export interface KernelJobOptions {
   onProgress?: (value: number) => void
   /** Limits the computation; loading the kernel has its own limit. */
   timeoutMs?: number
+  /** Stop waiting for the kernel after this time. Its download continues for later jobs. */
+  kernelTimeoutMs?: number
   cancelMessage: string
   timeoutMessage: string
 }
@@ -28,7 +30,7 @@ const isByteArray = (value: unknown): value is Uint8Array<ArrayBuffer> => value 
 /** Every job has its own worker, which is terminated as soon as the promise settles. */
 function run<T>(job: KernelJob, transfer: Transferable[], options: KernelJobOptions, read: (result: Record<string, unknown>) => T | null): Promise<T> {
   return new Promise((resolve, reject) => {
-    const { signal, onProgress, timeoutMs = 30_000 } = options
+    const { signal, onProgress, timeoutMs = 30_000, kernelTimeoutMs } = options
     const cancelled = () => new DOMException(options.cancelMessage, 'AbortError')
     if (signal?.aborted) { reject(cancelled()); return }
     const worker = new Worker(new URL('./compute.worker.ts', import.meta.url), { type: 'module' })
@@ -71,8 +73,10 @@ function run<T>(job: KernelJob, transfer: Transferable[], options: KernelJobOpti
     // The worker starts and receives its input while the kernel is still loading.
     post({ type: 'job', job }, transfer)
     if (settled) return
+    if (kernelTimeoutMs !== undefined) timer = setTimeout(() => fail(new Error('计算内核加载超时')), kernelTimeoutMs)
     loadKernel().then(module => {
       if (settled) return
+      clearTimeout(timer)
       timer = setTimeout(() => fail(new Error(options.timeoutMessage)), timeoutMs)
       post({ type: 'kernel', module })
     }, fail)

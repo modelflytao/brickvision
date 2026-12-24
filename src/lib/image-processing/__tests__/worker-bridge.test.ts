@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ControlledWorker } from '@/test/controlled-worker'
 import { generateMosaicAsync } from '../worker-bridge'
 
-vi.mock('@/lib/compute/kernel', () => ({ loadKernel: () => Promise.resolve(new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0))) }))
+const kernel = vi.hoisted(() => ({ load: (): Promise<WebAssembly.Module> => Promise.resolve(new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0))) }))
+vi.mock('@/lib/compute/kernel', () => ({ loadKernel: () => kernel.load() }))
 
 const image = () => ({ width: 1, height: 1, colorSpace: 'srgb' as const, data: new Uint8ClampedArray([255, 255, 255, 255]) })
 
@@ -32,6 +33,18 @@ describe('worker lifecycle', () => {
     await vi.advanceTimersByTimeAsync(20)
     await assertion
     expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
+  })
+
+  it('waits only three seconds for the kernel, because photos have a fallback', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('Worker', ControlledWorker)
+    const load = vi.spyOn(kernel, 'load').mockReturnValue(new Promise(() => {}))
+    const task = generateMosaicAsync({ imageData: image(), useCommonColors: true })
+    const assertion = expect(task).rejects.toThrow('计算内核加载超时')
+    await vi.advanceTimersByTimeAsync(3000)
+    await assertion
+    expect(ControlledWorker.last.terminate).toHaveBeenCalledOnce()
+    load.mockRestore()
   })
 
   it('validates worker results before resolving', async () => {

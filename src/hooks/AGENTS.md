@@ -37,7 +37,7 @@ loadImageFromUrl(imageUrl)   # 支持 blob:/data:/http: 三种协议
 
 ## FALLBACK
 
-　　Worker 或内核不可用时，照片匹配改用 `imageToMosaic` 同步计算，结果与内核相同。取消不触发回退。体素生成没有回退，直接显示错误。
+　　Worker 或内核不可用，或内核 3 秒内没有加载完时，照片匹配改用 `imageToMosaic` 同步计算，结果与内核相同。取消不触发回退。体素生成没有回退，直接显示错误。
 
 ## NOTES
 
